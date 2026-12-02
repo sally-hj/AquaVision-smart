@@ -1,0 +1,22 @@
+
+# AquaVision Smart
+.DS_Store
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+*.egg-info/
+build/
+dist/
+.env
+data/raw/
+data/processed/
+data/restored/
+checkpoints/
+runs/
+docs/source/
+*.pt
+*.pth
+*.ckpt
+*.zip
