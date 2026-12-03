@@ -1,6 +1,8 @@
 """Inventorie les paires UIEB et propose des domaines disjoints."""
 
-from collections import Counter
+from collections import Counter, defaultdict
+import hashlib
+import struct
 import shutil
 
 from PIL import Image
@@ -79,10 +81,13 @@ def audit_uieb(raw_root, reference_root, config, seed):
     if report["unreadable"] or len(rows) != config["expected_pairs"]:
         blockers.append("UIEB : images illisibles ou nombre de paires différent de l’attendu.")
 
-    hits = visual_candidates(rows, config["review_distance"])
+    global_review = review_raw_images(raw, config, metadata["raw"])
+    hits = global_review["visual_candidates"]
     reviews = config.get("visual_reviews", [])
     by_id = {row["id"]: row for row in rows}
-    links, reviewed = [], []
+    links = [(group[0], member) for group in global_review["pixel_duplicates"]
+             for member in group[1:] if group[0] in by_id and member in by_id]
+    reviewed = []
     for review in reviews:
         first, second = review["pair"]
         if first == second or first not in by_id or second not in by_id:
@@ -103,19 +108,23 @@ def audit_uieb(raw_root, reference_root, config, seed):
                 metadata["reference"][first], metadata["reference"][second]),
         })
     group_rows(rows, links)
-    report["visual_candidates"] = hits
+    report.update(global_review)
     report["visual_review_pairs"] = [review["pair"] for review in reviewed]
     report["visual_reviews"] = reviewed
-    report["automatically_joined_links"] = 0
+    report["automatically_joined_links"] = sum(
+        len(group) - 1 for group in global_review["pixel_duplicates"]
+    )
     report["declared_scene_images"] = sum(bool(row["source_group"]) for row in rows)
     report["group_sizes"] = dict(Counter(row["group"] for row in rows))
+    if report["pixel_review_conflicts"]:
+        blockers.append("UIEB : une décision de rejet contredit des pixels identiques.")
+    if report["pending_visual_candidates"]:
+        blockers.append("UIEB : terminer la revue visuelle globale avant la répartition.")
     if not blockers:
         try:
             partition_uieb(rows, config, seed)
-            report["visual_candidates_crossing_partition_or_domain"] = sum(
-                left["partition"] != right["partition"] or left["domain"] != right["domain"]
-                for left, right in _candidate_rows(rows, hits)
-            )
+            crossings = visual_crossings(rows, hits, reviewed)
+            report["visual_candidates_crossing_partition_or_domain"] = len(crossings)
         except ValueError as error:
             blockers.append(f"UIEB : {error}")
     for review in reviewed:
@@ -126,14 +135,79 @@ def audit_uieb(raw_root, reference_root, config, seed):
     return rows, report, blockers
 
 
+def decoded_pixels(path):
+    with Image.open(path) as image:
+        return image.size, image.convert("RGBA").tobytes()
+
+
+def review_raw_images(paths, config, metadata, fingerprint_cache=None):
+    """Repère les doublons et candidats sur toutes les brutes, avant répartition."""
+    buckets = defaultdict(list)
+    rows = []
+    for identifier, info in metadata.items():
+        digest = info["sha256"]
+        key = fingerprint_cache.get(digest) if fingerprint_cache is not None else None
+        if key is None:
+            size, pixels = decoded_pixels(paths[identifier])
+            hasher = hashlib.sha256(struct.pack(">II", *size))
+            hasher.update(pixels)
+            key = hasher.hexdigest()
+            if fingerprint_cache is not None:
+                fingerprint_cache[digest] = key
+        buckets[key].append(identifier)
+        rows.append({"id": identifier, "dhash": info["dhash"]})
+
+    confirmed = []
+    for identifiers in buckets.values():
+        if len(identifiers) < 2:
+            continue
+        # Confirmer chaque candidat par comparaison réelle, indépendamment du hash.
+        remaining = identifiers
+        while remaining:
+            first, *others = remaining
+            original = decoded_pixels(paths[first])
+            equal, remaining = [first], []
+            for other in others:
+                (equal if decoded_pixels(paths[other]) == original else remaining).append(other)
+            if len(equal) > 1:
+                confirmed.append(sorted(equal))
+
+    memberships = {identifier: index for index, group in enumerate(confirmed)
+                   for identifier in group}
+    decisions = {frozenset(review["pair"]): review["decision"]
+                 for review in config.get("visual_reviews", [])}
+    hits = visual_candidates(rows, config["review_distance"])
+    pending = []
+    for hit in hits:
+        first, second = hit["first"], hit["second"]
+        identical = first in memberships and memberships[first] == memberships.get(second)
+        if not identical and frozenset((first, second)) not in decisions:
+            pending.append({"number": len(pending) + 1, **hit})
+    conflicts = [sorted(pair) for pair, decision in decisions.items()
+                 if decision == "reject" and all(name in memberships for name in pair)
+                 and len({memberships[name] for name in pair}) == 1]
+    return {
+        "review_distance": config["review_distance"],
+        "pixel_method": "SHA-256(dimensions + RGBA), confirmé sur pixels décodés",
+        "pixel_duplicates": sorted(confirmed),
+        "previous_visual_reviews": config.get("visual_reviews", []),
+        "pixel_review_conflicts": sorted(conflicts),
+        "visual_candidates": hits,
+        "pending_visual_candidates": pending,
+        "comparison_705_828": (
+            compare_review_files(paths["705_img_"], paths["828_img_"],
+                                 metadata["705_img_"], metadata["828_img_"])
+            if {"705_img_", "828_img_"} <= metadata.keys() else None
+        ),
+    }
+
+
 def compare_review_files(left, right, left_info, right_info):
-    """Compare les octets, puis les pixels décodés à dimensions et mode égaux."""
+    """Compare les octets, puis les dimensions et pixels convertis en RGBA."""
     if left_info["sha256"] == right_info["sha256"]:
         return "doublon exact"
-    with Image.open(left) as first, Image.open(right) as second:
-        if (first.size == second.size and first.mode == second.mode
-                and first.convert("RGBA").tobytes() == second.convert("RGBA").tobytes()):
-            return "pixels décodés identiques"
+    if decoded_pixels(left) == decoded_pixels(right):
+        return "pixels décodés identiques"
     return "pixels différents"
 
 
@@ -147,9 +221,17 @@ def partition_uieb(rows, config, seed):
     verify_groups(rows)
 
 
-def _candidate_rows(rows, hits):
+def visual_crossings(rows, hits, reviews):
     by_id = {row["id"]: row for row in rows}
-    return ((by_id[hit["first"]], by_id[hit["second"]]) for hit in hits)
+    decisions = {frozenset(review["pair"]): review["decision"] for review in reviews}
+    crossings = []
+    for hit in hits:
+        first, second = hit["first"], hit["second"]
+        left, right = by_id[first], by_id[second]
+        if (left["partition"], left["domain"]) != (right["partition"], right["domain"]):
+            crossings.append({**hit,
+                              "decision": decisions.get(frozenset((first, second)))})
+    return crossings
 
 
 def export_uieb(rows, raw_root, reference_root, output):

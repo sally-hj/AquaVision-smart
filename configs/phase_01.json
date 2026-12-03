@@ -66,6 +66,38 @@
         ],
         "decision": "group",
         "reason": "revue visuelle : même image possible ou scène très proche"
+      },
+      {
+        "pair": [
+          "701_img_",
+          "786_img_"
+        ],
+        "decision": "group",
+        "reason": "planche Colab : pixels bruts exactement identiques (1040 × 966)"
+      },
+      {
+        "pair": [
+          "708_img_",
+          "829_img_"
+        ],
+        "decision": "group",
+        "reason": "planche Colab : pixels bruts exactement identiques (1536 × 814)"
+      },
+      {
+        "pair": [
+          "720_img_",
+          "831_img_"
+        ],
+        "decision": "group",
+        "reason": "planche Colab : pixels bruts exactement identiques (1800 × 1300)"
+      },
+      {
+        "pair": [
+          "136_img_",
+          "454_img_"
+        ],
+        "decision": "reject",
+        "reason": "pixels différents ; épave visible à gauche, fond sombre à droite, aucun repère commun visible"
       }
     ]
   },

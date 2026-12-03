@@ -89,6 +89,38 @@ class PhaseOneTest(unittest.TestCase):
         self.assertTrue(blockers)
         self.assertEqual(report["missing_reference"], ["0"])
 
+    def test_uieb_unreviewed_candidate_blocks_partition(self):
+        args = self.raw, self.references, self.config["uieb"], 42
+        rows, _, _ = audit_uieb(*args)
+        first = rows[0]
+        second = next(row for row in rows if row["id"] not in {first["id"], "1"}
+                      and row["partition"] == first["partition"])
+        hit = {"first": first["id"], "second": second["id"], "distance": 0}
+        with patch("aquavision.data.uieb.visual_candidates", return_value=[hit]):
+            pending_rows, report, blockers = audit_uieb(*args)
+            self.assertTrue(blockers)
+            self.assertEqual(report["pending_visual_candidates"][0]["number"], 1)
+            self.assertTrue(all("partition" not in row for row in pending_rows))
+            self.config["uieb"]["visual_reviews"].append(
+                {"pair": [first["id"], second["id"]], "decision": "reject",
+                 "reason": "scènes différentes dans le scénario de test"}
+            )
+            _, report, blockers = audit_uieb(*args)
+            self.assertFalse(blockers)
+            self.assertFalse(report["pending_visual_candidates"])
+
+    def test_uieb_groups_identical_decoded_pixels(self):
+        with Image.open(self.raw / "1.png") as image:
+            image.convert("RGBA").save(self.raw / "2.png")
+        rows, report, blockers = audit_uieb(
+            self.raw, self.references, self.config["uieb"], 42,
+        )
+        self.assertFalse(blockers)
+        self.assertIn(["1", "2"], report["pixel_duplicates"])
+        groups = {row["id"]: row["group"] for row in rows}
+        self.assertEqual(groups["0"], groups["2"])
+        self.assertEqual(len(rows), 12)
+
     def test_trashcan_official_splits_and_conflict(self):
         args = self.trashcan, self.config["trashcan"], 42
         rows, report, blockers = audit_trashcan(*args)
