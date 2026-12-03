@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw
 from .archives import check_space, inventory, sha256, unpack
 from .grouping import verify_groups
 from .images import safe_path
-from .trashcan import audit_trashcan, export_trashcan
+from .trashcan import audit_trashcan, export_trashcan, verify_yolo_box
 from .uieb import audit_uieb, export_uieb
 
 
@@ -54,7 +54,10 @@ def make_figures(output, roots, uieb, trashcan, uieb_report):
         return (left.get("partition"), left["domain"]) != (
             right.get("partition"), right["domain"])
 
-    candidates = sorted(uieb_report["visual_candidates"], key=lambda hit: not crosses(hit))[:6]
+    review_pairs = {tuple(sorted(pair)) for pair in uieb_report["visual_review_pairs"]}
+    candidates = sorted(uieb_report["visual_candidates"], key=lambda hit: (
+        tuple(sorted((hit["first"], hit["second"]))) not in review_pairs, not crosses(hit),
+    ))[:6]
     if candidates:
         sheet = Image.new("RGB", (960, 180 * len(candidates)), "white")
         for index, hit in enumerate(candidates):
@@ -72,14 +75,20 @@ def make_figures(output, roots, uieb, trashcan, uieb_report):
             _panel(sheet, (480, 180 * index), roots["uieb_reference"] / row["reference"],
                    f'{row["id"]} référence')
         sheet.save(figures / "uieb_paires.jpg")
+    draw_trashcan_figure(figures / "trashcan_boites.jpg", roots["trashcan"], trashcan)
+
+
+def draw_trashcan_figure(destination, archive_root, trashcan):
     examples = [row for row in trashcan if row["boxes"]
-                and row.get("partition", row["official_partition"]) == "train"][:8]
+                and row.get("partition", row["official_partition"]) == "train"]
+    examples.sort(key=lambda row: not any(box["clipped"] for box in row["boxes"]))
+    examples = examples[:8]
     if examples:
         sheet = Image.new("RGB", (960, 180 * ((len(examples) + 1) // 2)), "white")
         for index, row in enumerate(examples):
             _panel(sheet, (480 * (index % 2), 180 * (index // 2)),
-                   roots["trashcan"] / row["path"], row["id"], row["boxes"])
-        sheet.save(figures / "trashcan_boites.jpg")
+                   archive_root / row["path"], row["id"], row["boxes"])
+        sheet.save(destination)
 
 
 def _panel(sheet, offset, path, title, boxes=()):
@@ -91,9 +100,10 @@ def _panel(sheet, offset, path, title, boxes=()):
     for box in boxes:
         x, y, w, h = box["coordinates"]
         left, top = (x - w / 2) * width, (y - h / 2) * height
+        color = "cyan" if box["clipped"] else "yellow"
         draw.rectangle((left, top, (x + w / 2) * width, (y + h / 2) * height),
-                       outline="yellow", width=2)
-        draw.text((left, top), box["class"], fill="yellow", stroke_fill="black", stroke_width=1)
+                       outline=color, width=2)
+        draw.text((left, top), box["class"], fill=color, stroke_fill="black", stroke_width=1)
     sheet.paste(image, offset)
     ImageDraw.Draw(sheet).text((offset[0], offset[1] + 155), title, fill="black")
 
@@ -163,12 +173,9 @@ def verify_exports(output, uieb, trashcan, mapping):
             raise ValueError(f"Nombre de boîtes différent : {row['id']}")
         for line in lines:
             first, *rest = line.split()
-            x, y, width, height = map(float, rest)
-            if (int(first) not in mapping.values() or min(width, height) <= 0
-                    or not all(0 <= value <= 1 for value in (x, y, width, height))
-                    or min(x - width / 2, y - height / 2) < -1e-9
-                    or max(x + width / 2, y + height / 2) > 1 + 1e-9):
-                raise ValueError(f"Boîte YOLO invalide : {row['id']}")
+            if int(first) not in mapping.values():
+                raise ValueError(f"Classe YOLO invalide : {row['id']}")
+            verify_yolo_box(tuple(map(float, rest)))
 
 
 def validate_config(config):
@@ -177,8 +184,11 @@ def validate_config(config):
         raise ValueError("UIEB : partitions train/val/test et domaines A/B requis.")
     if ui["training_resolution_px"] != 128:
         raise ValueError("UIEB : la fiche prévoit 128 px au futur chargement.")
-    if trash["official_conflicts"] not in {"block", "holdout_priority"}:
+    if trash["official_conflicts"] not in {"block", "holdout_priority", "rare_classes"}:
         raise ValueError("TrashCan : politique de conflit inconnue.")
+    weights = trash.get("rare_class_partitions", {"train": 70, "val": 15, "test": 15})
+    if set(weights) != {"train", "val", "test"}:
+        raise ValueError("TrashCan : cibles train/val/test requises pour rare_classes.")
     if trash["variant"] not in {"instance_version", "material_version"}:
         raise ValueError("TrashCan : variante inconnue.")
     if trash["classes"] is not None and not isinstance(trash["classes"], list):

@@ -3,6 +3,8 @@
 from collections import Counter
 import shutil
 
+from PIL import Image
+
 from .grouping import assign_groups, group_rows, verify_groups
 from .images import describe_image, duplicates, image_paths, safe_path, visual_candidates
 
@@ -78,31 +80,71 @@ def audit_uieb(raw_root, reference_root, config, seed):
         blockers.append("UIEB : images illisibles ou nombre de paires différent de l’attendu.")
 
     hits = visual_candidates(rows, config["review_distance"])
-    if not 0 <= config["merge_distance"] <= config["review_distance"]:
-        raise ValueError("UIEB : merge_distance doit être entre 0 et review_distance")
-    links = [(hit["first"], hit["second"]) for hit in hits
-             if hit["distance"] <= config["merge_distance"]]
+    reviews = config.get("visual_reviews", [])
+    by_id = {row["id"]: row for row in rows}
+    links, reviewed = [], []
+    for review in reviews:
+        first, second = review["pair"]
+        if first == second or first not in by_id or second not in by_id:
+            blockers.append(f"UIEB : paire de revue invalide : {first} / {second}")
+            continue
+        if review["decision"] == "group":
+            links.append((first, second))
+        elif review["decision"] != "reject":
+            blockers.append(f"UIEB : décision inconnue : {review['decision']}")
+            continue
+        reviewed.append({
+            **review,
+            "dhash_distance": (by_id[first]["dhash"] ^ by_id[second]["dhash"]).bit_count(),
+            "raw_comparison": compare_review_files(raw[first], raw[second],
+                                                  metadata["raw"][first], metadata["raw"][second]),
+            "reference_comparison": compare_review_files(
+                references[first], references[second],
+                metadata["reference"][first], metadata["reference"][second]),
+        })
     group_rows(rows, links)
     report["visual_candidates"] = hits
-    report["automatically_joined_links"] = len(links)
+    report["visual_review_pairs"] = [review["pair"] for review in reviewed]
+    report["visual_reviews"] = reviewed
+    report["automatically_joined_links"] = 0
     report["declared_scene_images"] = sum(bool(row["source_group"]) for row in rows)
     report["group_sizes"] = dict(Counter(row["group"] for row in rows))
     if not blockers:
         try:
-            split = assign_groups(rows, config["partitions"], seed)
-            train = [row for row in rows if split[row["group"]] == "train"]
-            domains = assign_groups(train, config["domains"], seed + 1)
-            for row in rows:
-                row["partition"] = split[row["group"]]
-                row["domain"] = domains.get(row["group"])
-            verify_groups(rows)
+            partition_uieb(rows, config, seed)
             report["visual_candidates_crossing_partition_or_domain"] = sum(
                 left["partition"] != right["partition"] or left["domain"] != right["domain"]
                 for left, right in _candidate_rows(rows, hits)
             )
         except ValueError as error:
             blockers.append(f"UIEB : {error}")
+    for review in reviewed:
+        review["placement"] = [
+            {key: by_id[identifier].get(key) for key in ("id", "group", "partition", "domain")}
+            for identifier in review["pair"]
+        ]
     return rows, report, blockers
+
+
+def compare_review_files(left, right, left_info, right_info):
+    """Compare les octets, puis les pixels décodés à dimensions et mode égaux."""
+    if left_info["sha256"] == right_info["sha256"]:
+        return "doublon exact"
+    with Image.open(left) as first, Image.open(right) as second:
+        if (first.size == second.size and first.mode == second.mode
+                and first.convert("RGBA").tobytes() == second.convert("RGBA").tobytes()):
+            return "pixels décodés identiques"
+    return "pixels différents"
+
+
+def partition_uieb(rows, config, seed):
+    split = assign_groups(rows, config["partitions"], seed)
+    train = [row for row in rows if split[row["group"]] == "train"]
+    domains = assign_groups(train, config["domains"], seed + 1)
+    for row in rows:
+        row["partition"] = split[row["group"]]
+        row["domain"] = domains.get(row["group"])
+    verify_groups(rows)
 
 
 def _candidate_rows(rows, hits):

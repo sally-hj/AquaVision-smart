@@ -7,7 +7,7 @@ import math
 import re
 import shutil
 
-from .grouping import assign_groups, group_rows, verify_groups
+from .grouping import assign_groups, assign_rare_class_groups, group_rows, verify_groups
 from .images import describe_image, duplicates, image_paths, safe_path
 
 
@@ -19,10 +19,22 @@ def yolo_box(box, width, height, clip=False):
     right, bottom = min(width, x + w), min(height, y + h)
     left, top = max(0, x), max(0, y)
     changed = (left, top, right, bottom) != (x, y, x + w, y + h)
-    if (changed and not clip) or right <= left or bottom <= top:
+    excess = max(0, -x, -y, x + w - width, y + h - height)
+    if (changed and (not clip or excess >= 1)) or right <= left or bottom <= top:
         raise ValueError("Boîte hors image")
-    return [(left + right) / (2 * width), (top + bottom) / (2 * height),
-            (right - left) / width, (bottom - top) / height], changed
+    coordinates = [(left + right) / (2 * width), (top + bottom) / (2 * height),
+                   (right - left) / width, (bottom - top) / height]
+    verify_yolo_box(coordinates)
+    return coordinates, changed
+
+
+def verify_yolo_box(coordinates):
+    x, y, width, height = coordinates
+    if (min(width, height) <= 0
+            or not all(0 <= value <= 1 for value in coordinates)
+            or min(x - width / 2, y - height / 2) < -1e-9
+            or max(x + width / 2, y + height / 2) > 1 + 1e-9):
+        raise ValueError("Boîte YOLO invalide")
 
 
 def _coco_files(root, config):
@@ -165,8 +177,17 @@ def audit_trashcan(archive_root, config, seed):
                     issues.append(message)
                 continue
             if clipped:
-                report["clipped_boxes"].append(label)
-            row["boxes"].append({"class": name, "coordinates": coordinates})
+                x, y, w, h = annotation["bbox"]
+                width, height = row["width"], row["height"]
+                left, top = max(0, x), max(0, y)
+                report["clipped_boxes"].append({
+                    "annotation": label, "image": row["id"], "class": name,
+                    "image_size": [width, height], "original_xywh": annotation["bbox"],
+                    "clipped_xywh": [left, top, min(width, x + w) - left,
+                                     min(height, y + h) - top],
+                    "yolo_xywh": coordinates,
+                })
+            row["boxes"].append({"class": name, "coordinates": coordinates, "clipped": clipped})
 
     rows.sort(key=lambda row: row["id"])
     unused = sorted(path.relative_to(archive_root).as_posix()
@@ -210,9 +231,59 @@ def propose_partitions(rows, files, config, seed, report, blockers):
         official[row["group"]].add(row["official_partition"])
     conflicts = {group: sorted(splits) for group, splits in official.items() if len(splits) > 1}
     report["official_conflicts"] = conflicts
-    if conflicts and config["official_conflicts"] != "holdout_priority":
+    mapping = report["yolo_mapping"]
+    by_sequence = defaultdict(set)
+    by_group = defaultdict(set)
+    for row in rows:
+        for box in row["boxes"]:
+            name = box["class"]
+            if row["source_group"] is not None:
+                by_sequence[name].add(row["source_group"])
+            by_group[name].add(row["group"])
+    report["sequences_by_class"] = {name: len(by_sequence[name]) for name in mapping}
+    report["independent_groups_by_class"] = {name: len(by_group[name]) for name in mapping}
+
+    comparisons = {}
+    proposals = {}
+    errors = {}
+    try:
+        proposals["holdout_priority"] = holdout_assignment(rows, files, config, seed, official)
+    except ValueError as error:
+        errors["holdout_priority"] = str(error)
+    try:
+        weights = config.get("rare_class_partitions", {"train": 70, "val": 15, "test": 15})
+        proposals["rare_classes"] = assign_rare_class_groups(rows, weights, seed, mapping)
+    except ValueError as error:
+        errors["rare_classes"] = str(error)
+
+    for policy, assignment in proposals.items():
+        comparisons[policy] = summarize_assignment(rows, assignment, mapping)
+    report["partition_comparison"] = comparisons
+    report["partition_comparison_errors"] = errors
+    report["group_assignments"] = proposals
+    policy = config["official_conflicts"]
+    if conflicts and policy == "block":
         blockers.append("TrashCan : recoupements officiels. Examiner puis choisir une politique.")
         return
+    selected = "holdout_priority" if policy == "block" else policy
+    if selected not in proposals:
+        blockers.append(f"TrashCan : {errors.get(selected, 'proposition indisponible')}")
+        return
+    for row in rows:
+        row["partition"] = proposals[selected][row["group"]]
+    verify_groups(rows)
+    result = comparisons[selected]
+    report["official_to_final"] = result["official_to_proposed"]
+    report["images_without_selected_objects"] = result["images_without_selected_objects"]
+    report["selected_objects_by_partition"] = result["objects_by_class"]
+    if any(not sum(counts.values()) for counts in result["objects_by_class"].values()):
+        blockers.append("TrashCan : une partition est vide ou sans objet retenu.")
+    report["selected_classes_absent_from_train"] = result["absent_classes"]["train"]
+    if report["selected_classes_absent_from_train"]:
+        blockers.append("TrashCan : certaines classes retenues sont absentes du train.")
+
+
+def holdout_assignment(rows, files, config, seed, official):
     priority = {"train": 0, "val": 1, "test": 2}
     final = {group: max(splits, key=priority.get) for group, splits in official.items()}
     missing = [split for split in ("val", "test") if split not in files]
@@ -220,29 +291,34 @@ def propose_partitions(rows, files, config, seed, report, blockers):
         train = [row for row in rows if final[row["group"]] == "train"]
         weights = {split: config["create_from_train_fraction"] for split in missing}
         weights["train"] = 1 - sum(weights.values())
-        try:
-            final.update(assign_groups(train, weights, seed))
-        except ValueError as error:
-            blockers.append(f"TrashCan : {error}")
-            return
+        final.update(assign_groups(train, weights, seed))
+    return final
+
+
+def summarize_assignment(rows, assignment, mapping):
+    splits = ("train", "val", "test")
+    images, moved, empty = Counter(), Counter(), Counter()
+    groups, sequences, objects = defaultdict(set), defaultdict(set), defaultdict(Counter)
     for row in rows:
-        row["partition"] = final[row["group"]]
-    verify_groups(rows)
-    report["official_to_final"] = dict(Counter(
-        f'{row["official_partition"]}->{row["partition"]}' for row in rows))
-    report["images_without_selected_objects"] = dict(Counter(
-        row["partition"] for row in rows if not row["boxes"]))
-    report["selected_objects_by_partition"] = {
-        split: dict(Counter(box["class"] for row in rows if row["partition"] == split
-                            for box in row["boxes"]))
-        for split in ("train", "val", "test")
+        split = assignment[row["group"]]
+        images[split] += 1
+        moved[f'{row["official_partition"]}->{split}'] += 1
+        groups[split].add(row["group"])
+        if row["source_group"] is not None:
+            sequences[split].add(row["source_group"])
+        empty[split] += not row["boxes"]
+        objects[split].update(box["class"] for box in row["boxes"])
+    absent = {split: [name for name in mapping if not objects[split][name]] for split in splits}
+    return {
+        "images": {split: images[split] for split in splits},
+        "sequences": {split: len(sequences[split]) for split in splits},
+        "groups": {split: len(groups[split]) for split in splits},
+        "objects_by_class": {split: {name: objects[split][name] for name in mapping}
+                             for split in splits},
+        "absent_classes": absent, "all_classes_covered": not any(absent.values()),
+        "images_without_selected_objects": dict(empty),
+        "official_to_proposed": dict(moved),
     }
-    if any(not counts for counts in report["selected_objects_by_partition"].values()):
-        blockers.append("TrashCan : une partition est vide ou sans objet retenu.")
-    report["selected_classes_absent_from_train"] = sorted(
-        set(report["yolo_mapping"]) - report["selected_objects_by_partition"]["train"].keys())
-    if report["selected_classes_absent_from_train"]:
-        blockers.append("TrashCan : certaines classes retenues sont absentes du train.")
 
 
 def export_trashcan(rows, archive_root, output, mapping):

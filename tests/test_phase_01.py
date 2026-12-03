@@ -34,7 +34,7 @@ class PhaseOneTest(unittest.TestCase):
         self.references = self.root / "references"
         self.trashcan = self.root / "trashcan"
         self.config = json.loads(CONFIG.read_text())
-        self.config["uieb"].update(expected_pairs=12, review_distance=0, merge_distance=0)
+        self.config["uieb"].update(expected_pairs=12, review_distance=0)
         self.config["expected_archive_bytes"] = {}
         self.config["storage_reserve_bytes"] = 0
         for i in range(12):
@@ -44,7 +44,11 @@ class PhaseOneTest(unittest.TestCase):
                 image.paste("white", (i * 7, i * 4, i * 7 + 9, i * 4 + 9))
                 image.save(self.raw / f"{i}.png")
             make_image(self.references / f"{i}.PNG", 100 + i)
-        self.config["uieb"]["scene_groups"] = {"0": "scene-a", "1": "scene-a"}
+        self.config["uieb"]["scene_groups"] = {}
+        self.config["uieb"]["visual_reviews"] = [
+            {"pair": ["0", "1"], "decision": "group", "reason": "revue artificielle"}
+        ]
+        self.config["trashcan"]["official_conflicts"] = "block"
         self.make_trashcan()
 
     def make_trashcan(self, conflict=False):
@@ -75,6 +79,9 @@ class PhaseOneTest(unittest.TestCase):
         self.assertEqual({row["domain"] for row in rows if row["partition"] == "train"}, {"A", "B"})
         by_id = {row["id"]: row for row in rows}
         self.assertEqual(by_id["0"]["group"], by_id["1"]["group"])
+        self.assertEqual(by_id["0"]["partition"], by_id["1"]["partition"])
+        self.assertEqual(by_id["0"]["domain"], by_id["1"]["domain"])
+        self.assertEqual(report["visual_reviews"][0]["raw_comparison"], "pixels différents")
         verify_groups(rows)
         self.assertEqual((rows, report, blockers), audit_uieb(*inputs))
         (self.references / "0.PNG").unlink()
@@ -96,6 +103,10 @@ class PhaseOneTest(unittest.TestCase):
         _, report, blockers = audit_trashcan(*args)
         self.assertTrue(blockers)
         self.assertTrue(report["official_conflicts"])
+        alternative = report["partition_comparison"]["rare_classes"]
+        self.assertTrue(alternative["all_classes_covered"])
+        self.assertEqual(report["sequences_by_class"]["trash_bottle"], 7)
+        self.assertEqual(report, audit_trashcan(*args)[1])
         self.config["trashcan"]["official_conflicts"] = "holdout_priority"
         rows, report, blockers = audit_trashcan(*args)
         self.assertFalse(blockers)
@@ -105,8 +116,10 @@ class PhaseOneTest(unittest.TestCase):
     def test_box_and_archive_validation(self):
         with self.assertRaises(ValueError):
             yolo_box([-10, 0, 20, 20], 100, 100)
-        self.assertEqual(yolo_box([-10, 0, 20, 20], 100, 100, clip=True),
-                         ([.05, .1, .1, .2], True))
+        with self.assertRaises(ValueError):
+            yolo_box([-1, 0, 20, 20], 100, 100, clip=True)
+        self.assertEqual(yolo_box([-.5, 0, 20, 20], 100, 100, clip=True),
+                         ([.0975, .1, .195, .2], True))
         for box in ([0, 0, 0, 4], [0, 0, float("nan"), 4]):
             with self.assertRaises(ValueError):
                 yolo_box(box, 100, 100)
