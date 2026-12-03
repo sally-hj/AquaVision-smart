@@ -1,0 +1,25 @@
+{
+  "seed": 42,
+  "storage_reserve_bytes": 536870912,
+  "expected_archive_bytes": {"trashcan": 553029970},
+  "uieb": {
+    "expected_pairs": 890,
+    "training_resolution_px": 128,
+    "partitions": {"train": 640, "val": 100, "test": 150},
+    "domains": {"A": 1, "B": 1},
+    "review_distance": 6,
+    "merge_distance": 3,
+    "scene_groups": {}
+  },
+  "trashcan": {
+    "variant": "instance_version",
+    "annotations": {},
+    "sequence_regex": "^(vid[_-]?[0-9]+)(?=[_-]|\\b)",
+    "sequence_overrides": {},
+    "classes": null,
+    "official_conflicts": "block",
+    "create_from_train_fraction": 0.15,
+    "clip_boxes": false,
+    "drop_invalid_boxes": false
+  }
+}

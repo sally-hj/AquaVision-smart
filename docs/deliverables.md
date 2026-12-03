@@ -1,0 +1,37 @@
+# Checklist de remise AquaVision Smart
+
+Le PDF confirme les livrables scientifiques et techniques ci-dessous. GitHub avec notebooks, IEEE et Overleaf sont les modalités de remise communiquées par l'utilisateur.
+
+| À remettre | Emplacement prévu | Vérification avant remise |
+| --- | --- | --- |
+| [ ] Lien GitHub, notebooks exécutables et expliqués | `notebooks/`, `scripts/`, `configs/`, `README.md` | Exécuter depuis un commit identifié et déclarer code repris, licences et assistance IA |
+| [ ] Inventaire des données initiales, sources et partitions figées | Drive `data/raw/` pour les archives et Git `data/manifests/` pour les listes et métadonnées partageables | Vérifier versions, SHA-256, droits et disjonction des groupes |
+| [ ] Données restaurées, métadonnées, README et fiche de données | Drive `data/restored/` et `docs/data_card.md` | Inventorier par partition et condition. Relier chaque ID source au fichier restauré, à la variante, au checkpoint et aux paramètres |
+| [ ] Modèles et reprise | Drive `checkpoints/` | Conserver V1/V2/V3 et les poids YOLO requis. Vérifier la reprise et les configurations associées |
+| [ ] Résultats reproductibles, tableaux, figures et analyses | Drive `results/` et exports partageables dans `results/metrics/` et `results/figures/` | Vérifier métriques globales/par classe, graines, bootstrap, ablations, fuites, réussites, ratés et artefacts |
+| [ ] Article IEEE avec sources Overleaf et PDF | `report/main.tex`, `report/references.bib`, figures et `report/AquaVision-smart.pdf` | Compiler avec le template confirmé et vérifier légendes, bibliographie et contributions des membres. [Plan](../report/outline.md) |
+
+## Archives à importer manuellement
+
+| Fichier officiel | Emplacement sous `Mon Drive/AquaVision-smart/` |
+| --- | --- |
+| [raw-890.rar](https://drive.google.com/file/d/12W_kkblc2Vryb9zHQ6BfGQ_NKUfXYk13/view) | `data/raw/UIEB/` |
+| [reference-890.rar](https://drive.google.com/file/d/1cA-8CzajnVEL4feBRKdBxjEe6hwql6Z7/view) | `data/raw/UIEB/` |
+| [dataset.zip — TrashCan 1.0](https://conservancy.umn.edu/server/api/core/bitstreams/fffa78cc-3abf-42b9-b019-bc15a953a8e9/content) | `data/raw/TrashCan/` |
+
+UIEB publie aussi `challenging-60.rar`, sans références. La Fiche 09 porte sur les 890 paires, donc cette archive est facultative. La page UIEB donne les mots de passe des archives. TrashCan publie des checkpoints de référence séparés. Le projet utilise l'archive des données. [UIEB](https://li-chongyi.github.io/proj_benchmark.html) · [Notice TrashCan 1.0](https://conservancy.umn.edu/handle/11299/214865)
+
+UIEB est réservé à l'usage académique et la source interdit sa redistribution. Conserver les archives dans Drive privé. Remettre à l'encadrante les liens officiels et l'inventaire pour les données qui ne peuvent pas être redistribuées. Confirmer les droits sur les sorties dérivées avant leur partage et convenir du mode de remise avec l'encadrante. [Conditions UIEB](https://li-chongyi.github.io/proj_benchmark.html)
+
+`dataset.zip` contient les données originales, les deux taxonomies (Instance et Material) et leurs scripts de construction. TrashCan autorise l'usage académique et exige de créditer à la fois les auteurs et JAMSTEC, y compris dans les présentations et les jeux dérivés diffusés. Vérifier la modalité de partage des fichiers avec l'encadrante. [README officiel](https://conservancy.umn.edu/server/api/core/bitstreams/de09a58a-1cc7-4e98-ab44-1991ac82b586/content) · [Licence officielle](https://conservancy.umn.edu/server/api/core/bitstreams/7d6d9dbc-ee9f-4078-877a-19fc7037035f/content)
+
+## Actions avant la phase 1
+
+1. Créer dans Drive les dossiers de la table. Télécharger les trois archives officielles et les déposer intactes. Vérifier que le quota Drive permet aussi de garder les futurs résultats et checkpoints.
+2. Indiquer l'URL du dépôt GitHub et vérifier qu'il sera accessible au notebook Colab. Garder archives et poids hors du dépôt.
+3. Récupérer le template communiqué par l'encadrante et confirmer le mode de remise des données lorsque leur redistribution est restreinte.
+4. Donner l'accord pour commencer la phase 1.
+
+## Préparations de phase 1
+
+Les aperçus et les données figées sont prévus sous `data/prepared/phase_01/` dans Drive. Les manifestes, les empreintes et les rapports partageables peuvent être copiés manuellement vers le dépôt. La [fiche de données](data_card.md) et le [guide Colab](phases/phase_01.md) indiquent quels fichiers récupérer.

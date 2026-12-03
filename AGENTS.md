@@ -16,3 +16,11 @@
 - Documenter le code reutilise, sa licence et l'assistance IA.
 - Pour chaque phase, fournir une explication dans docs/phases/.
 - Donner les commandes, les verifications et les limites restantes.
+
+## Decisions de phase 0
+
+- Developper dans VS Code sur MacBook Air M5. Controles locaux legers sur CPU. Entrainements sur GPU CUDA gratuit dans Colab. Arreter avant tout entrainement long si CUDA manque.
+- Dans Colab, monter Drive et utiliser par defaut `/content/drive/MyDrive/AquaVision-smart/`. Garder les archives intactes dans `data/raw/UIEB/` et `data/raw/TrashCan/`, extraire dans le stockage temporaire et verifier l'espace avant toute copie volumineuse.
+- Faire appeler les scripts du depot par les notebooks, depuis un commit GitHub identifie. Sauvegarder regulierement les checkpoints et resultats dans Drive et tester la reprise.
+- Appliquer les consignes generales (p. 1–2) et la Fiche 09 (p. 12–13). Construire trainA et trainB sur des sous-ensembles UIEB disjoints. Reserver TrashCan au volet detecteur.
+- Declarer le code repris et l'assistance IA dans le README. Consigner les contributions des membres, les conditions de partage des donnees et les ecarts au protocole.
