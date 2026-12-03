@@ -28,11 +28,11 @@ Supposons que `042.png` dans les brutes et `042.jpg` dans les références parta
 
 Les poids 640/100/150 visent des ensembles de développement assez grands et un test proche de l'exemple de la fiche. Les effectifs peuvent varier pour garder chaque groupe entier. Le train est ensuite partagé à parts visées égales entre A et B. Tout groupe déclaré dans `scene_groups` associe un identifiant de paire au nom de sa scène. La graine configurée est 42, avec 43 pour les domaines.
 
-Pour repérer les quasi-doublons, dHash réduit une brute en une grille de gris 9×8 et compare les pixels voisins. La distance est le nombre de bits différents sur 64. La configuration signale jusqu'à 6 bits et regroupe automatiquement jusqu'à 3. Vérifier les voisins et compléter `scene_groups` avant gel. Des images peu texturées peuvent se ressembler artificiellement et des changements de point de vue peuvent masquer le lien. Le test de mémorisation en espace de caractéristiques exigé pour les sorties restaurées appartient à une phase ultérieure.
+Pour repérer les quasi-doublons, dHash réduit une brute en une grille de gris 9×8 et compare les pixels voisins. La distance est le nombre de bits différents sur 64. La configuration signale jusqu'à 6 bits pour revue visuelle. Les rapprochements dHash seuls ne déclenchent aucune fusion. Vérifier les voisins et compléter `scene_groups` avant gel. Des images peu texturées peuvent se ressembler artificiellement et des changements de point de vue peuvent masquer le lien. Le test de mémorisation en espace de caractéristiques exigé pour les sorties restaurées appartient à une phase ultérieure.
 
 ## TrashCan, de la boîte COCO au label YOLO
 
-Dans une image de 100×80 px, une boîte COCO `[10, 20, 20, 40]` commence en (10, 20). Son centre est (20, 40), donc le label serait `0 0.2 0.5 0.2 0.5` si la classe est associée à 0. Une planche redessine les boîtes avec leurs noms. Par défaut, toute boîte invalide est signalée et bloque le gel. Les options explicites `clip_boxes` et `drop_invalid_boxes` sont à utiliser seulement après examen. Les corrections sont relevées dans l'audit.
+Dans une image de 100×80 px, une boîte COCO `[10, 20, 20, 40]` commence en (10, 20). Son centre est (20, 40), donc le label serait `0 0.2 0.5 0.2 0.5` si la classe est associée à 0. Une planche redessine les boîtes avec leurs noms. La configuration approuvée autorise seulement un dépassement strictement inférieur à un pixel avec une intersection positive. `drop_invalid_boxes` reste désactivé. Le journal conserve les coordonnées COCO avant et après correction, ainsi que les coordonnées YOLO vérifiées. La planche affiche en cyan les boîtes corrigées et en jaune les autres.
 
 Le notebook propose la taxonomie Instance et un ID distinct par catégorie dont le nom commence par `trash`, dans l'ordre alphabétique. Vérifier la table proposée et renseigner éventuellement `trashcan.classes` avec la liste exacte dans l'ordre voulu. Les catégories non retenues restent visibles dans l'inventaire. Les images sans objet retenu restent dans le jeu avec un label vide.
 
@@ -59,6 +59,8 @@ git rev-parse HEAD
 
 Dans Colab, ouvrir **Fichier → Ouvrir un notebook → GitHub**. Choisir le dépôt `sally-hj/AquaVision-smart`, la branche publiée et `notebooks/01_preparation_donnees.ipynb`. Pour un dépôt privé, autoriser l'accès GitHub dans Colab et prévoir un accès Git au clone depuis la session. Garder les secrets hors du notebook. Choisir CPU et saisir le SHA complet. Exécuter les sections 1 à 4 dans l'ordre. Pour les mots de passe RAR, consulter la source UIEB dans le notebook. Un échec d'installation de `unrar` doit être résolu dans le runtime avant d'extraire.
 
+Si la cellule 4 s'arrête, lire les messages qui précèdent l'erreur, notamment la ligne `Phase 1 interrompue` ou le détail d'extraction. Transmettre ces lignes avec le code de sortie pour identifier la cause.
+
 Vérifier dans l'aperçu les effectifs UIEB, les rapprochements visuels, les boîtes et les conflits TrashCan. Si nécessaire, copier `configuration.json` vers un nouveau fichier Drive, modifier les choix, changer `CONFIG` et relancer l'aperçu. Coller le jeton d'un aperçu approuvé en section 5 pour figer. La même configuration, les mêmes archives et le même code produisent la même proposition. La version de Python et des dépendances fait aussi partie de l'identité du run. Une nouvelle configuration écrit dans un autre dossier. Un gel déjà publié est conservé. Si une interruption laisse un dossier `.lock`, vérifier que la session précédente est arrêtée et que la destination finale est absente avant de libérer ce verrou précis.
 
 ## Sorties à transmettre
@@ -80,3 +82,63 @@ Quatre tests CPU sur fichiers artificiels ont réussi. Ils couvrent l'appariemen
 1. Pourquoi garder la brute et sa référence dans la même partition ?
 2. Si la scène d'une paire fournit une image à A, de quelles scènes peut-on prendre les références de B ?
 3. Pourquoi la même vidéo TrashCan dans le train et le test peut-elle gonfler les scores ?
+
+## Premier aperçu Colab sur les archives réelles
+
+Les rapports de l’aperçu donnent 890 paires UIEB lisibles aux mêmes dimensions. Deux candidats dHash à distance 6 restent à examiner visuellement avant gel : `454_img_` / `726_img_` (train A / validation) et `743_img_` / `766_img_` (train A / train B).
+
+L’audit TrashCan du ZIP local reproduit les 3 286 identifiants d’annotations signalés hors cadre par Colab. Les boîtes dépassent à droite ou en bas d’au plus 0,99804 pixel, toutes avec une intersection de surface positive. 832 concernent les catégories déchets proposées. Une simulation avec `clip_boxes: true` corrige ces boîtes par intersection avec le cadre, sans suppression. Conserver `drop_invalid_boxes: false`. Le rapport indique aussi 113 séquences communes sur les 312 identifiées, sans doublon exact détecté. Le blocage par défaut est attendu.
+
+Simulation locale sans gel avec `holdout_priority` : conserver les 1 147 images de validation officielle, y déplacer les 1 818 images de train partageant leurs séquences, puis créer le test à partir du train restant par groupes entiers. Résultat d’aperçu : 3 610 train, 2 965 validation, 637 test. Le test proposé contient 13 des 14 classes retenues, avec `trash_cup` absente. Valider la couverture par classe et les tailles avant de retenir cette politique. Les réglages restent à confirmer dans un nouvel aperçu Colab.
+
+
+## Deuxième aperçu TrashCan sur le ZIP local
+
+La configuration conserve `official_conflicts: "block"` pendant la comparaison. Les deux propositions portent sur des séquences entières, avec la graine 42. Les 3 286 corrections ont été vérifiées sur les données réelles, sans suppression et sans écrire dans l’archive. Le COCO original est conservé. Le même contrôle géométrique est appelé sur les coordonnées normalisées pendant l’audit et sur les labels écrits lors d’un futur export.
+
+L’alternative `rare_classes` traite d’abord les catégories présentes dans le moins de groupes. Elle réserve pour chaque partition des groupes entiers couvrant les classes encore absentes, puis répartit les groupes restants vers une cible 70/15/15. Le critère prend en compte la taille du groupe et le nombre de classes rares qu’il couvre. Le comptage par classe donne une condition nécessaire de trois groupes au minimum. La proposition effectivement obtenue prouve la couverture simultanée des 14 classes. Aucun résultat de modèle n'intervient.
+
+| Politique | Images train / val / test | Séquences train / val / test | Classes absentes |
+| --- | --- | --- | --- |
+| holdout_priority | 3 610 / 2 965 / 637 | 134 / 115 / 63 | trash_cup en test |
+| rare_classes | 5 048 / 1 082 / 1 082 | 152 / 81 / 79 | Aucune |
+
+| Origine → destination | holdout_priority | rare_classes |
+| --- | ---: | ---: |
+| train → train | 3610 | 4234 |
+| train → val | 1818 | 916 |
+| train → test | 637 | 915 |
+| val → train | 0 | 814 |
+| val → val | 1147 | 166 |
+| val → test | 0 | 167 |
+
+La proposition `rare_classes` abandonne les partitions officielles pour reconstruire des partitions disjointes à partir des vidéos. Elle conserve la provenance de chaque image. Le tableau indique notamment que 814 images de la validation officielle iront au train et 167 au test si cette politique est retenue. Une présence d’objet par classe ne garantit pas des estimations précises pour les classes rares.
+
+| Classe | Séquences indépendantes | holdout_priority · objets train / val / test | rare_classes · objets train / val / test |
+| --- | ---: | --- | --- |
+| `trash_bag` | 48 | 438 / 372 / 98 | 730 / 102 / 76 |
+| `trash_bottle` | 7 | 44 / 69 / 13 | 89 / 27 / 10 |
+| `trash_branch` | 18 | 130 / 186 / 20 | 200 / 69 / 67 |
+| `trash_can` | 26 | 230 / 199 / 30 | 377 / 47 / 35 |
+| `trash_clothing` | 8 | 54 / 27 / 1 | 25 / 23 / 34 |
+| `trash_container` | 21 | 249 / 237 / 24 | 443 / 29 / 38 |
+| `trash_cup` | 4 | 14 / 45 / 0 | 14 / 8 / 37 |
+| `trash_net` | 11 | 20 / 97 / 10 | 53 / 56 / 18 |
+| `trash_pipe` | 7 | 39 / 105 / 12 | 135 / 9 / 12 |
+| `trash_rope` | 12 | 30 / 59 / 28 | 34 / 70 / 13 |
+| `trash_snack_wrapper` | 7 | 34 / 48 / 2 | 40 / 10 / 34 |
+| `trash_tarp` | 12 | 30 / 78 / 13 | 88 / 29 / 4 |
+| `trash_unknown_instance` | 158 | 1176 / 1331 / 249 | 1797 / 450 / 509 |
+| `trash_wreckage` | 8 | 58 / 105 / 2 | 127 / 18 / 20 |
+
+La planche TrashCan corrigée, les décomptes et le journal des corrections ont été produits localement sous `data/processed/apercu-trashcan-s8txpjny/`, ignoré par Git. Après publication du code, la cellule 4 recrée l’aperçu dans Drive et affiche la comparaison. Les deux rapprochements UIEB sont épinglés dans la planche pour revue. Leur inspection visuelle reste à faire. Garder `TOKEN_APPROUVE` vide.
+
+## Décision après revue
+
+Les consignes générales et la Fiche 09 ne prescrivent aucune partition officielle TrashCan. Elles exigent de figer les listes et de réserver le test à l’évaluation. La configuration utilise désormais `rare_classes`, graine 42, avec les effectifs et mouvements indiqués ci-dessus. `trash_cup` reste faiblement représentée dans le train, avec 14 objets issus d’une seule séquence. Après validation et gel, réutiliser l’unique manifeste dans toutes les conditions P1/P2 et pour toutes les graines YOLO.
+
+L’utilisateur a rejeté `454_img_` / `726_img_` et `743_img_` / `766_img_` pour contenu visuellement différent. Les quatre rapprochements proches sont enregistrés dans `visual_reviews` et conservés. Ils figuraient déjà dans les mêmes groupes dans le premier aperçu téléchargé. Le code les retient à partir de la décision de revue, indépendamment du score dHash. Il audite les fichiers bruts et les références séparément par SHA-256, puis par comparaison des pixels décodés à dimensions et mode égaux. Si les pixels diffèrent, la décision visuelle documente le lien comme quasi-doublon possible. Aucun fichier n’est supprimé.
+
+Le recalcul à partir des 890 identifiants du précédent audit, qui ne signalait aucun doublon exact, donne les effectifs provisoires suivants : 640 train, 100 validation, 150 test et 320 par domaine. Les paires `180_img_` / `646_img_` et `582_img_` / `648_img_` sont ensemble en B. Les paires `550_img_` / `558_img_` et `684_img_` / `815_img_` sont ensemble en A. Chaque groupe est dans une seule partition et un seul domaine. Les archives UIEB ne sont pas disponibles localement. La comparaison des pixels et la confirmation des effectifs sur les sources auront lieu lors du prochain aperçu Colab.
+
+Après publication, saisir le nouveau SHA dans `COMMIT`. Utiliser `CONFIG = REPO / "configs/phase_01.json"` pour éviter de réutiliser l’ancienne configuration copiée dans Drive. Relancer les cellules 1 à 4 et garder `TOKEN_APPROUVE` vide. Le fichier `audit.json` contiendra les comparaisons des pixels et le placement de chaque paire examinée.

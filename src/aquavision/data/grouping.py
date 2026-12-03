@@ -33,20 +33,22 @@ def group_rows(rows, links):
         row["group"] = root(row["id"])
 
 
-def assign_groups(rows, weights, seed):
+def assign_groups(rows, weights, seed, initial=None):
     """Vise les proportions par nombre d'images avec des groupes indivisibles."""
     groups = defaultdict(list)
     for row in rows:
         groups[row["group"]].append(row)
     if len(groups) < len(weights) or any(weight <= 0 for weight in weights.values()):
         raise ValueError("Groupes insuffisants ou proportions de partition invalides")
-    order = sorted(groups)
+    assignment = dict(initial or {})
+    order = sorted(groups.keys() - assignment.keys())
     random.Random(seed).shuffle(order)
     order.sort(key=lambda key: -len(groups[key]))
     total = sum(weights.values())
     targets = {key: len(rows) * weight / total for key, weight in weights.items()}
     counts = Counter()
-    assignment = {}
+    for group, split in assignment.items():
+        counts[split] += len(groups[group])
     for index, group in enumerate(order):
         empty = [key for key in weights if not counts[key]]
         candidates = empty if len(order) - index == len(empty) else weights
@@ -69,3 +71,34 @@ def verify_groups(rows):
             domains[row["group"]].add(row["domain"])
     if any(len(values) > 1 for values in (*partitions.values(), *domains.values())):
         raise ValueError("Chevauchement entre partitions ou domaines")
+
+
+def assign_rare_class_groups(rows, weights, seed, classes):
+    """Réserve des groupes couvrant les classes rares, puis équilibre les tailles."""
+    sizes = Counter(row["group"] for row in rows)
+    labels = defaultdict(set)
+    for row in rows:
+        labels[row["group"]].update(box["class"] for box in row["boxes"])
+    support = {name: {group for group, names in labels.items() if name in names}
+               for name in classes}
+    initial = {}
+    covered = defaultdict(set)
+    order = sorted(sizes)
+    random.Random(seed).shuffle(order)
+    rank = {group: index for index, group in enumerate(order)}
+    rarity = sorted(classes, key=lambda name: (len(support[name]), name))
+    for name in rarity:
+        for split in sorted(weights, key=weights.get):
+            if name in covered[split]:
+                continue
+            candidates = support[name] - initial.keys()
+            if candidates:
+                # Priorité aux groupes compacts couvrant d'autres classes rares.
+                group = min(candidates, key=lambda key: (
+                    sizes[key] / sum(1 / len(support[label])
+                                    for label in sorted(labels[key] - covered[split])),
+                    rank[key],
+                ))
+                initial[group] = split
+                covered[split].update(labels[group])
+    return assign_groups(rows, weights, seed, initial)

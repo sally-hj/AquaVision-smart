@@ -22,13 +22,24 @@ def sha256(path):
 
 def inventory(raw_root):
     records = {}
+    problems = []
     for key, relative in ARCHIVES.items():
         path = raw_root / relative
-        if not path.is_file() or not path.stat().st_size:
-            raise ValueError(f"Archive absente ou vide : {path}")
+        if not path.is_file():
+            problems.append(f"Archive introuvable : {path}")
+            continue
         size = path.stat().st_size
+        if not size:
+            problems.append(f"Archive vide (0 octet) : {path}")
+            continue
+        records[key] = {"path": relative, "bytes": size}
+    if problems:
+        raise ValueError("\n".join(problems))
+
+    for record in records.values():
+        relative, size = record["path"], record["bytes"]
         print(f"{relative} : {size:,} octets — calcul SHA-256", flush=True)
-        records[key] = {"path": relative, "bytes": size, "sha256": sha256(path)}
+        record["sha256"] = sha256(raw_root / relative)
     return records
 
 

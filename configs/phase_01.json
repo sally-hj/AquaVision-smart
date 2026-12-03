@@ -1,15 +1,73 @@
 {
   "seed": 42,
   "storage_reserve_bytes": 536870912,
-  "expected_archive_bytes": {"trashcan": 553029970},
+  "expected_archive_bytes": {
+    "trashcan": 553029970
+  },
   "uieb": {
     "expected_pairs": 890,
     "training_resolution_px": 128,
-    "partitions": {"train": 640, "val": 100, "test": 150},
-    "domains": {"A": 1, "B": 1},
+    "partitions": {
+      "train": 640,
+      "val": 100,
+      "test": 150
+    },
+    "domains": {
+      "A": 1,
+      "B": 1
+    },
     "review_distance": 6,
-    "merge_distance": 3,
-    "scene_groups": {}
+    "scene_groups": {},
+    "visual_reviews": [
+      {
+        "pair": [
+          "454_img_",
+          "726_img_"
+        ],
+        "decision": "reject",
+        "reason": "rapprochement rejeté : contenu visuellement différent"
+      },
+      {
+        "pair": [
+          "743_img_",
+          "766_img_"
+        ],
+        "decision": "reject",
+        "reason": "rapprochement rejeté : contenu visuellement différent"
+      },
+      {
+        "pair": [
+          "180_img_",
+          "646_img_"
+        ],
+        "decision": "group",
+        "reason": "revue visuelle : même image possible ou scène très proche"
+      },
+      {
+        "pair": [
+          "550_img_",
+          "558_img_"
+        ],
+        "decision": "group",
+        "reason": "revue visuelle : même image possible ou scène très proche"
+      },
+      {
+        "pair": [
+          "582_img_",
+          "648_img_"
+        ],
+        "decision": "group",
+        "reason": "revue visuelle : même image possible ou scène très proche"
+      },
+      {
+        "pair": [
+          "684_img_",
+          "815_img_"
+        ],
+        "decision": "group",
+        "reason": "revue visuelle : même image possible ou scène très proche"
+      }
+    ]
   },
   "trashcan": {
     "variant": "instance_version",
@@ -17,9 +75,14 @@
     "sequence_regex": "^(vid[_-]?[0-9]+)(?=[_-]|\\b)",
     "sequence_overrides": {},
     "classes": null,
-    "official_conflicts": "block",
+    "official_conflicts": "rare_classes",
     "create_from_train_fraction": 0.15,
-    "clip_boxes": false,
+    "rare_class_partitions": {
+      "train": 70,
+      "val": 15,
+      "test": 15
+    },
+    "clip_boxes": true,
     "drop_invalid_boxes": false
   }
 }
