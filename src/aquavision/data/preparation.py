@@ -48,24 +48,8 @@ def make_figures(output, roots, uieb, trashcan, uieb_report):
     """Trace des aperçus privés. Les images d'origine restent intactes."""
     figures = output / "figures"
     figures.mkdir()
-    by_id = {row["id"]: row for row in uieb}
-    def crosses(hit):
-        left, right = by_id[hit["first"]], by_id[hit["second"]]
-        return (left.get("partition"), left["domain"]) != (
-            right.get("partition"), right["domain"])
-
-    review_pairs = {tuple(sorted(pair)) for pair in uieb_report["visual_review_pairs"]}
-    candidates = sorted(uieb_report["visual_candidates"], key=lambda hit: (
-        tuple(sorted((hit["first"], hit["second"]))) not in review_pairs, not crosses(hit),
-    ))[:6]
-    if candidates:
-        sheet = Image.new("RGB", (960, 180 * len(candidates)), "white")
-        for index, hit in enumerate(candidates):
-            for column, key in enumerate(("first", "second")):
-                row = by_id[hit[key]]
-                _panel(sheet, (480 * column, 180 * index), roots["uieb_raw"] / row["path"],
-                       f'{row["id"]} dHash={hit["distance"]} / {row.get("partition", "?")}')
-        sheet.save(figures / "uieb_voisins.jpg")
+    paths = {row["id"]: roots["uieb_raw"] / row["path"] for row in uieb}
+    draw_uieb_review(figures, paths, uieb_report)
 
     samples = [row for row in uieb if row.get("partition") == "train"][:3] or uieb[:3]
     if samples:
@@ -76,6 +60,19 @@ def make_figures(output, roots, uieb, trashcan, uieb_report):
                    f'{row["id"]} référence')
         sheet.save(figures / "uieb_paires.jpg")
     draw_trashcan_figure(figures / "trashcan_boites.jpg", roots["trashcan"], trashcan)
+
+
+def draw_uieb_review(output, paths, report):
+    pending = report["pending_visual_candidates"]
+    for start in range(0, len(pending), 6):
+        candidates = pending[start:start + 6]
+        sheet = Image.new("RGB", (960, 180 * len(candidates)), "white")
+        for index, hit in enumerate(candidates):
+            for column, key in enumerate(("first", "second")):
+                identifier = hit[key]
+                _panel(sheet, (480 * column, 180 * index), paths[identifier],
+                       f'#{hit["number"]} {identifier} | dHash={hit["distance"]}')
+        sheet.save(output / f"uieb_revue_{start // 6 + 1:02d}.jpg")
 
 
 def draw_trashcan_figure(destination, archive_root, trashcan):
