@@ -1,0 +1,23 @@
+# Plan de l'article IEEE
+
+Sources prévues dans `report/` pour Overleaf, avec `main.tex`, `references.bib`, figures exportées et PDF final. Utiliser le template communiqué par l'encadrante dès réception.
+
+1. **Titre, Abstract et mots-clés** — Question, méthode, protocole, puis principaux résultats observés.
+2. **Introduction** — Dégradations sous-marines, problème de détection, objectif, hypothèse et contributions.
+3. **Travaux connexes** — Comparer les travaux dans le tableau ci-dessous et expliquer la place de notre étude.
+4. **Approche proposée** — Schéma d'entraînement à deux générateurs et deux discriminateurs, échanges A/B, cycles et identité, pertes V1/V2/V3, dimensions des tenseurs et paramètres du comparateur classique. En inférence, montrer le seul générateur A→B puis le détecteur YOLO séparé.
+5. **Données, protocole et expérimentation** — Décrire domaines, classes, annotations, partitions, prétraitements, augmentations réellement utilisées, matériel, hyperparamètres et graines. Inclure P1/P2, contrôle des fuites et critères de sélection hors test.
+6. **Résultats quantitatifs et ablation** — Tableaux issus des métriques enregistrées, comparaison original/classique/V1/V2/V3, scores par classe, rappel, moyenne et écart-type, IC 95 %, métriques UIEB. Identifier les essais incomplets.
+7. **Résultats visuels** — Figures légendées avant/après et détections, exemples réussis et ratés, artefacts et grille de voisins d'entraînement.
+8. **Interprétation et discussion** — Utilité applicative, décalage de domaine P1, adaptation P2, effets sur contours/couleurs, coût GPU et limites.
+9. **Conclusion, limites et perspectives** — Répondre à la question à partir des résultats observés et exposer les limites.
+10. **Contributions des membres et bibliographie** — Attribuer les tâches et citer les sources primaires via `references.bib`.
+
+## Tableau de travail pour l'état de l'art
+
+| Famille et travail | Problème | Méthode | Données | Évaluation | Limites à examiner | Lien avec AquaVision |
+| --- | --- | --- | --- | --- | --- | --- |
+| Classique — Ancuti et al., `ancuti2018color` | Dominantes et contraste sous-marin | Balance des couleurs et fusion | Images et vidéos sous-marines | Comparaisons sur images et vidéos, métriques à relever | Sensibilité aux dominantes extrêmes à examiner | Situe notre comparateur gray world + CLAHE |
+| Restauration apprise — Li et al., `li2020uieb` | Évaluer la restauration sur des images réelles | Benchmark UIEB et Water-Net | 890 paires et 60 images difficiles | Étude quantitative et qualitative | Les références sont des améliorations sélectionnées | Source de nos domaines et du test de restauration |
+| Traduction — Zhu et al., `zhu2017cyclegan` | Traduction sans paires alignées | Deux directions et cohérence cyclique | Jeux de traduction d'images du papier | Comparaisons quantitatives et qualitatives | Examiner les échecs sur transformations de géométrie | Architecture de référence et ablations |
+| Déchets sous-marins — Hong et al., `hong2020trashcan` | Détection et segmentation de déchets | Benchmark TrashCan et références Faster R-CNN/Mask R-CNN | Images J-EDI et deux taxonomies | Détection et segmentation, détails à relever | Examiner classes rares et proximité des images vidéo | Source du volet applicatif P1/P2 |

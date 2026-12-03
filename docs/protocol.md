@@ -1,11 +1,34 @@
-# Protocole experimental
+# Protocole expérimental
 
-Statut : a verifier avec la fiche originale.
+Référence relue : consignes générales p. 1–2 et Fiche 09 p. 12–13 de `Fiches_Projets_IA.pdf`. Les pages ont été extraites avec PDFKit depuis le PDF de `docs/source/`. Le fichier est identique à la copie de Téléchargements utilisée pour la première lecture.
 
-- CycleGAN V1, V2 et V3 entraines independamment depuis zero.
-- UIEB pour la restauration.
-- TrashCan pour la detection avec YOLO.
-- Comparateur classique : balance des blancs et CLAHE.
-- P1 : detecteur entraine sur original, evalue sur original et restaure.
-- P2 : detecteur adapte aux images restaurees.
-- Partitions, repetitions et criteres de selection a documenter.
+## Exigences confirmées
+
+- Restaurer les couleurs et la visibilité avec un CycleGAN à deux générateurs et deux discriminateurs, entraînés depuis zéro à 128 px. V1 (A) utilise adversaire, cycle et identité. V2 (B) ajoute la constance des contours. V3 (C) ajoute à V2 une faible régularisation colorimétrique. Le comparateur classique applique **gray world** puis CLAHE. Garder des budgets et configurations comparables.
+- UIEB fournit les 890 paires. Réserver des paires de test avant tout traitement expérimental. La fiche donne 150 comme exemple. Dans le train, construire les domaines A et B à partir de sous-ensembles disjoints d'images sources. Entraîner A et B ensemble, sans perte supervisée vers les références appariées. Ces références sont des améliorations sélectionnées, sans mesure physique de vérité terrain.
+- TrashCan est réservé au volet applicatif. Les protocoles détaillés de la fiche demandent un train TrashCan pour le détecteur. P1 entraîne sur les originaux, puis gèle le détecteur et l'évalue sur les mêmes images de test originales et restaurées. P2 entraîne la même architecture sur le train restauré et l'évalue sur le test restauré. Les poids préentraînés sont autorisés pour le détecteur.
+- Figer les listes train/validation/test avant entraînement et génération. Le test est réservé à l'évaluation finale. Les poids, seuils, variantes et hyperparamètres sont décidés sans consulter le test.
+- Mesurer PSNR et SSIM sur les paires de test UIEB et rapporter UIQM et UCIQE avec prudence. Sur TrashCan, rapporter mAP et rappel, scores globaux et par classe. Entraîner le détecteur avec **au moins trois graines par condition** et donner moyenne ± écart-type. Une graine générateur est permise si le budget l'impose et doit être déclarée comme limite.
+- Donner un **IC 95 % par bootstrap** sur le test pour la métrique principale. Éviter de conclure à un gain en cas de large recouvrement des intervalles. Contrôler la mémorisation via les plus proches voisins du train dans un espace de caractéristiques, une grille visuelle et un taux de quasi-doublons avec seuil choisi sur validation. Montrer réussites, échecs, artefacts et effets sur la visibilité et les couleurs des déchets.
+- Les consignes générales prévoient un repli si la référence reste inexploitable à la fin de S4, avec réduction de résolution ou du nombre de classes en accord avec l'encadrante. Les ratios d'augmentation synthétique/réel concernent le protocole d'augmentation. Ici, le volet applicatif suit les protocoles de restauration de la Fiche 09.
+
+## Choix de mise en œuvre
+
+- UIEB : lier chaque image brute à sa référence par identifiant stable, regrouper les scènes identifiables, puis attribuer chaque groupe à une partition. Au sein du train, affecter chaque groupe source à A ou B. A garde les brutes des groupes A et B garde les références des groupes B. Échantillonner séparément dans les deux domaines. Vérifier l'intersection vide des identifiants et groupes sources. Exemple : si une brute de la scène 07 est en A, aucune référence de cette scène ne peut entrer en B. Garder les paires de validation et test pour les métriques avec référence.
+- TrashCan : proposer la version Instance et auditer les classes et séquences. Construire ou garder des partitions selon leur disjonction par vidéo ou scène et consigner les ambiguïtés. Chaque dérivé conserve identifiant et partition. Contrôler les doublons entre partitions et, si des sources se recoupent, entre jeux. En cas de changement géométrique, appliquer la même transformation aux annotations et vérifier bornes et superpositions.
+- YOLOv8n séparé de CycleGAN. P1 sélectionne sur validation originale. P2 crée des instances indépendantes avec une initialisation commune documentée et sélectionne sur la validation restaurée correspondante. Proposer la mAP50–95 de détection comme mesure principale, mAP50 et rappel en complément. Prévoir un bootstrap apparié par séquence lorsque les groupes sont disponibles, avec les mêmes tirages pour toutes les conditions. Définir l'agrégation sur les graines avant lecture du test.
+- Comparer original, classique, V1, V2 et V3 en P1. Planifier les conditions P2 et les budgets avant test. Documenter les écarts. Les trois variantes CycleGAN démarrent indépendamment et utilisent la même architecture, résolution et quantité de données, avec budgets de mises à jour comparables.
+
+## Exécution et traçabilité
+
+Développement sous VS Code sur MacBook Air M5 et contrôles locaux sur CPU. Entraîner sur GPU CUDA gratuit dans Colab, budget supplémentaire 0 MAD. Une absence de GPU arrête l'exécution avant l'entraînement long. Chaque notebook expliquera les étapes, chargera un commit GitHub identifié et appellera les scripts et configurations du dépôt.
+
+Conserver les archives intactes dans `/content/drive/MyDrive/AquaVision-smart/data/raw/{UIEB,TrashCan}/`. Extraire le travail sur un volume temporaire configurable sous `/content`. Vérifier espace libre et espace nécessaire avant copie/extraction, en comptant archives, données extraites et marge pour les sorties. Sauvegarder régulièrement les checkpoints et résultats dans Drive. Prévoir une sauvegarde au moins horaire et tester la reprise d'un court essai avant une expérience longue. La reprise charge un checkpoint complet du même run avec modèle, optimiseur, éventuel planificateur et scaler, progression, état des générateurs aléatoires, configuration et identité des partitions.
+
+Chaque script d'expérience devra enregistrer automatiquement le commit, la configuration, versions, graines, GPU et mémoire, résolution, taille de lot, époques, optimiseur, taux d'apprentissage, durée, checkpoints, métriques et exemples visuels. Relier chaque sortie restaurée à son image source, à la condition, au checkpoint et aux paramètres utilisés. Produire les figures et tableaux finaux à partir de ces fichiers. Déclarer toute reprise de code (URL, version, licence, modifications) et assistance IA dans le README. Le diagnostic de phase 0 a été écrit avec Codex.
+
+## Points à clarifier ou décider avant les expériences
+
+- La fiche dit « test applicatif uniquement » pour TrashCan, puis décrit explicitement l'entraînement du détecteur sur son train. L'interprétation retenue réserve TrashCan au détecteur, sans entraîner CycleGAN dessus. Confirmer auprès de l'encadrante si nécessaire, notamment au regard de la règle générale d'équité des données.
+- Taille définitive des partitions UIEB, règle de regroupement en l'absence d'identifiants de scène, classes TrashCan, formules et coefficients contours/couleurs, seuils, liste P2 et détail du bootstrap. Le volume de calcul réel sera mesuré lors d'un essai technique.
+- Le template d'article est annoncé séparément. Le format IEEE, les notebooks sur GitHub et la remise des sources Overleaf/PDF font partie des modalités communiquées par l'utilisateur. Confirmer le template exact et la modalité de remise des données restreintes.
