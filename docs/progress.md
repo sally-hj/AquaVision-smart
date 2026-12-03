@@ -23,3 +23,5 @@
 - Revue de la planche UIEB terminée pour les quatre paires demandées. Trois nouveaux regroupements sur égalité des pixels, un rejet visuel. Recalcul local sur les manifestes précédents : un nouveau rapprochement traversant reste à examiner (`705_img_` / `828_img_`). Le nouvel aperçu complet doit être relancé dans Colab. Aucun gel.
 
 - Audit global UIEB implémenté avant répartition. Les doublons de pixels sont confirmés et les candidats des 890 brutes sont examinés ensemble. Six tests artificiels passent. Le bilan global réel reste à produire dans Colab.
+
+- Revue globale Colab des 890 brutes reçue : sept paires de pixels identiques. Les deux candidats restants ont été regroupés après examen de la planche. Proposition recalculée localement : 881 groupes, aucun candidat signalé sans décision. Nouvel aperçu complet à confirmer sur Colab avant gel.

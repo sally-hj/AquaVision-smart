@@ -98,6 +98,22 @@
         ],
         "decision": "reject",
         "reason": "pixels différents ; épave visible à gauche, fond sombre à droite, aucun repère commun visible"
+      },
+      {
+        "pair": [
+          "705_img_",
+          "828_img_"
+        ],
+        "decision": "group",
+        "reason": "Revue de la planche 01 : même épave, même cadrage et mêmes plongeurs ; pixels différents selon l’audit."
+      },
+      {
+        "pair": [
+          "356_img_",
+          "61_img_"
+        ],
+        "decision": "group",
+        "reason": "Revue de la planche 01 : même plongeur, même récif et même cadrage ; rapprochement visuel, sans conclusion sur l’égalité des pixels."
       }
     ]
   },
