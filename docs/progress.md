@@ -37,6 +37,8 @@
 
 - Accord reçu pour mettre en place l’architecture, les trois variantes, la validation et la reprise. Code et notebook Colab disponibles.
 - Contrôles CPU exécutés sur données artificielles, dont une reprise V3 identique bit à bit dans le scénario testé. Le SHA-256 UIEB approuvé a été vérifié. L’audit des images réelles de Drive sera exécuté par le notebook.
-- Essais courts CUDA et reprise Drive à vérifier sur Colab. Coût réel GPU inconnu à ce stade. Aucun entraînement complet ni évaluation finale lancé. La phase 3 attend un accord.
+- Essais courts Colab vérifiés sur Tesla T4 : six mises à jour par variante, reprise au pas 2, pertes finies et activation correcte des termes. Projection d’environ 50 min par variante pour 9 600 pas, hors audit, validation et sauvegardes. Les entraînements complets attendent un accord. Aucune évaluation finale lancée.
 
 [Guide de phase 2](phases/phase_02.md)
+
+- Lancements complets autorisés et préparés, en commençant par V1. Budget commun de 9 600 pas (30 époques à lot 1). Vérification des deux checkpoints ajoutée et testée sur CPU artificiel. Aucun run complet exécuté à ce stade.
