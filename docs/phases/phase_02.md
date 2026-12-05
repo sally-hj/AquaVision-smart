@@ -70,3 +70,25 @@ Sur Mac CPU, les huit tests du dépôt passent. Les tests de phase 2 vérifient 
 1. Pourquoi G_BA reconstruit-il A après le premier passage dans G_AB ?
 2. Pourquoi prendre A et B dans des groupes disjoints si nous avons des références appariées ?
 3. Quel score décide du meilleur checkpoint et quel ensemble permet de le calculer ?
+
+## Résultats techniques des essais Colab
+
+Les six fichiers JSON du run `essai-01` au commit `e0ec535ad175ff09d976ae6966ef2b4d8b85918d` ont été vérifiés. Les trois variantes utilisent le même manifeste UIEB figé, la graine 42 et une Tesla T4. Chacune a enregistré les pas 1 à 6 et deux sessions démarrant aux pas 0 et 2. Toutes les pertes enregistrées sont finies. Les contours apparaissent sur V2 et V3, la couleur sur V3. Les fichiers attestent une reprise fonctionnelle. Les états des poids GPU n’ont pas été comparés bit à bit.
+
+| Variante | Temps moyen par pas hors premier pas | Projection pour 9 600 pas | Pic mémoire allouée par PyTorch sur la reprise |
+| --- | ---: | ---: | ---: |
+| V1 | 0,312 s | 50,0 min | 373,9 Mio |
+| V2 | 0,317 s | 50,7 min | 374,3 Mio |
+| V3 | 0,313 s | 50,0 min | 374,3 Mio |
+
+Total projeté : environ 2 h 31 pour les trois variantes, hors audit initial, validation, sauvegardes et interruptions. Le premier pas de reprise est plus lent que les trois suivants dans chaque run. En extrapolant seulement les pas 4 à 6, on obtient environ 31 min par variante. Cet écart illustre la sensibilité de l’estimation au démarrage et à la reprise. Il ne fournit pas un intervalle de confiance. Le PSNR a été calculé sur quatre paires de validation après deux et six mises à jour pour vérifier le pipeline. Il ne permet pas de classer les variantes. Les entraînements complets restent en attente d’accord.
+
+## Lancement autorisé des runs complets
+
+Le budget confirmé est de 9 600 pas pour chaque variante, avec `batch_size = 1` et 320 pas par époque, soit exactement 30 époques. Chaque pas lit une image A et une image B, puis met à jour les générateurs et les discriminateurs. Le mode complet utilise les 100 paires de validation à chaque fin d'époque. Le test reste réservé à l'évaluation finale.
+
+Publier ce notebook et `scripts/verify_cyclegan_run.py` avec le journal et le guide mis à jour. En Colab, renseigner le nouveau SHA du commit dans la section 1 et exécuter **1 à 5**, puis **9** pour V1. Laisser `REPRENDRE_LONG = False` et garder `RUN_ID = "protocole-01"` pour un dossier neuf. Mettre `AUTORISER_LONG = True` au lancement. Le script crée `full-V1-protocole-01`. Les essais courts 6 à 8 sont déjà validés. En cas d'interruption, reprendre avec `REPRENDRE_LONG = True`, même SHA et identifiant, si `latest.pt` existe et si le pas 9 600 n'a pas été atteint.
+
+Le script sauvegarde `latest.pt` tous les 160 pas, à chaque fin d'époque ou après 30 minutes si ce seuil arrive plus tôt. Il met à jour `best.pt` quand le PSNR moyen de validation augmente. La cellule **10** recharge les états des quatre réseaux et des deux Adam sur CPU, rapproche les checkpoints des 9 600 lignes de pertes et des 30 résultats de validation, puis affiche les planches du dernier et du meilleur pas. Transmettre la sortie de cette cellule, `summary.json`, `history.json` et, si utile, les deux planches en privé. Vérifier V1 avant de lancer V2, puis vérifier V2 avant V3. Changer seulement la variante et utiliser un dossier complet distinct.
+
+Si une anomalie exige de modifier le budget, les données, l’architecture ou un autre réglage commun, documenter l'écart avant la comparaison. Relancer les variantes déjà réalisées sous le nouveau protocole commun si elles doivent entrer dans la même ablation. Le contrôle des sauvegardes a réussi sur un run artificiel CPU et a rejeté un checkpoint corrompu. Les runs complets restent à exécuter sur Colab.
