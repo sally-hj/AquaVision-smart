@@ -1,0 +1,3 @@
+# Colab fournit PyTorch avec CUDA. Conserver cette distribution.
+# Garder la version de Pillow commune à la phase 1.
+Pillow==12.0.0

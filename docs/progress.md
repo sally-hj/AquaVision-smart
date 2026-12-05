@@ -25,3 +25,18 @@
 - Audit global UIEB implémenté avant répartition. Les doublons de pixels sont confirmés et les candidats des 890 brutes sont examinés ensemble. Six tests artificiels passent. Le bilan global réel reste à produire dans Colab.
 
 - Revue globale Colab des 890 brutes reçue : sept paires de pixels identiques. Les deux candidats restants ont été regroupés après examen de la planche. Proposition recalculée localement : 881 groupes, aucun candidat signalé sans décision. Nouvel aperçu complet à confirmer sur Colab avant gel.
+
+### Clôture de la phase 1
+
+- Le journal de la cellule 5 confirme l’export figé dans Drive sous `data/prepared/phase_01/fige-4e198c6dfda3f7ec53fd65b9ff3f48045a1c0a19e55eab8b9d7ea31be273dca4/`, au commit `2a4c364e019566eef83166201adb9c860b7a5287`. Le résumé indique zéro blocage.
+- UIEB : 640 paires train, 100 validation, 150 test et 320 par domaine d’entraînement. TrashCan : 5 048 images train, 1 082 validation et 1 082 test. Ces partitions figées serviront de référence à la suite.
+- Vérification indépendante sur les fichiers récupérés de Drive : le jeton du marqueur correspond au journal Colab et les deux SHA-256 correspondent à `FROZEN.json`. Les identifiants sont uniques et les 881 groupes UIEB et 312 groupes TrashCan restent disjoints entre partitions et domaines.
+- **Phase 1 clôturée.** Aucun entraînement lancé. La phase 2 attend l’accord de l’utilisateur.
+
+## Phase 2 — Implémentation CycleGAN et préparation de l’essai court
+
+- Accord reçu pour mettre en place l’architecture, les trois variantes, la validation et la reprise. Code et notebook Colab disponibles.
+- Contrôles CPU exécutés sur données artificielles, dont une reprise V3 identique bit à bit dans le scénario testé. Le SHA-256 UIEB approuvé a été vérifié. L’audit des images réelles de Drive sera exécuté par le notebook.
+- Essais courts CUDA et reprise Drive à vérifier sur Colab. Coût réel GPU inconnu à ce stade. Aucun entraînement complet ni évaluation finale lancé. La phase 3 attend un accord.
+
+[Guide de phase 2](phases/phase_02.md)

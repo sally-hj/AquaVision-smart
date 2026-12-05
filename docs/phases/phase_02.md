@@ -1,0 +1,72 @@
+# Phase 2 — CycleGAN, essai court et reprise
+
+## Objectif et parcours
+
+Le domaine A est constitué de brutes et B de références de scènes disjointes. Une brute A passe dans G_AB et devient une image synthétique qui devrait ressembler au domaine B. D_B compare le réalisme local des images synthétiques et des vraies B. G_BA tente de retrouver la brute à partir de cette sortie. Le trajet inverse B → A synthétique → B reconstruit fonctionne de la même façon, avec D_A. La référence UIEB de la brute correspond à une image améliorée préexistante. La sortie G_AB est une prédiction du réseau et peut introduire des artefacts.
+
+Pendant l'entraînement, les deux images tirées sont non appariées et les poids changent. En validation, les paires réservées permettent de comparer une sortie et une référence sans mise à jour des poids. En inférence de restauration, on utilise G_AB. Le test est réservé à l'évaluation finale.
+
+## Fichiers
+
+| Fichier | Utilité |
+| --- | --- |
+| `src/aquavision/data/cyclegan.py` | Vérifie le SHA-256 du manifeste UIEB contre le marqueur et l'empreinte approuvée, puis contrôle les groupes, effectifs et empreintes des images train/validation. Ignore les chemins d'images de test. |
+| `src/aquavision/models/cyclegan.py` | Construit les deux générateurs et les deux discriminateurs avec initialisation aléatoire. |
+| `src/aquavision/losses/cyclegan.py` | Calcule les pertes et active les termes de V1/V2/V3. |
+| `src/aquavision/training/cyclegan.py` | Optimise les quatre réseaux, contrôle pertes et gradients, valide et enregistre les checkpoints. |
+| `configs/phase_02.json`, `requirements/phase_02.txt` | Paramètres communs et empreinte du gel approuvé. Pillow fixé à 12.0.0, comme en phase 1. PyTorch CUDA fourni par Colab. |
+| `scripts/train_cyclegan.py`, `notebooks/02_cyclegan.ipynb` | Commandes de contrôle, essai, reprise et entraînement CUDA. Le notebook affiche le commit et appelle le script du dépôt. |
+| `tests/test_phase_02.py` | Contrôles sur CPU avec exemples artificiels. |
+
+## Entrées et architecture
+
+Les 320 images A et les 320 images B sont mélangées séparément avec des permutations déterministes par époque. Chaque fichier est décodé en RGB, redimensionné par interpolation bicubique à 128 × 128, converti en tenseur et normalisé par `x / 127,5 - 1`. Un lot a la forme `[N, 3, 128, 128]`. L'affichage applique l'opération inverse, avec arrondi et bornage en 8 bits. Le redimensionnement direct peut modifier le rapport hauteur/largeur. La validation applique la même géométrie à la brute et à la référence. Aucun filtre préalable ni augmentation aléatoire. Drive est lu directement et reçoit les sorties.
+
+Chaque générateur réduit 128 → 64 → 32, puis applique six blocs résiduels à 32 × 32 avec 128 canaux. Deux remontées par plus proche voisin suivies de convolutions ramènent à 128 × 128, avec une sortie RGB bornée par tanh. Chaque discriminateur PatchGAN émet une carte 14 × 14, avec un champ réceptif de 70 px. La configuration contient 1 965 059 paramètres par générateur et 694 241 par discriminateur. La largeur réduite à 32 canaux, l'absence de tampon d'anciennes images synthétiques et le taux fixe sont des choix de cette implémentation inspirée de l'article CycleGAN. Toutes les variantes partagent ces choix. Aucun code externe n'a été copié et aucun poids externe n'est chargé. [Article et architecture CycleGAN](https://junyanz.github.io/CycleGAN/)
+
+## Pertes et variantes
+
+Les consignes indiquent A, puis B avec les contours, puis C avec une faible régularisation colorimétrique. Le protocole validé interprète cette progression comme cumulative. Les coefficients ci-dessous sont des choix expérimentaux communs, pas des valeurs imposées par la fiche.
+
+| Terme | Formule et rôle | Coefficient |
+| --- | --- | ---: |
+| Adversarial | G minimise la moyenne de (D(fake) − 1)² pour chaque direction. Chaque D minimise la demi-somme de (D(real) − 1)² et D(fake)². Encourage le réalisme du domaine cible. | 1 |
+| Cycle | Moyenne absolue de G_BA(G_AB(A)) − A, plus celle du cycle inverse partant de B. Préserve le contenu nécessaire à la reconstruction. | 10 |
+| Identité | L1 entre G_AB(B) et B, plus L1 entre G_BA(A) et A. Limite les changements sur une image déjà dans le domaine cible. | 5 |
+| Contours | Moyenne des différences absolues entre gradients de luminance horizontaux et verticaux de l'entrée et de sa traduction. Somme des deux directions. Préserve le placement des contours avec une contrainte aussi sur leur contraste. | 1 |
+| Couleur | L1 entre les moyennes RGB centrées par leur moyenne commune de la sortie et celles du lot cible non apparié, dans les deux directions. Encourage une chrominance globale plausible, sans alignement spatial. Avec un lot de taille 1, le signal dépend du tirage B ou A du pas. | 0,1 |
+
+V1 utilise les trois premiers termes, V2 ajoute les contours et V3 ajoute la couleur. Chaque variante repart de zéro. Le comparateur gray world + CLAHE est une condition distincte.
+
+## Validation, sauvegarde et reprise
+
+Sélectionner le `best.pt` au **PSNR moyen maximal sur validation**, calculé en espace RGB mis à l'échelle [0,1]. En cas d'égalité, garder le premier. Examiner les planches pour comprendre les artefacts, le PSNR n'évalue pas toutes les qualités visuelles. Sur un run complet, les 100 paires sont lues à chaque fin d'époque. L'essai court utilise quatre paires fixes pour le contrôle du pipeline.
+
+Le dossier Drive distingue mode, variante et identifiant. Le script refuse de recréer un dossier existant et contrôle l'identité du checkpoint à la reprise. `latest.pt` contient les quatre réseaux, les deux Adam, les états aléatoires Python/PyTorch/CUDA, l'historique, la configuration et le compteur qui permet de reconstruire le lot suivant. Il n'y a pas de scheduler. Les écritures passent par un fichier temporaire avant publication. Reprendre le même commit et le même gel. Une autre attribution de GPU est consignée dans l'historique des sessions. La reproductibilité bit à bit n'est vérifiée que pour le court scénario CPU artificiel. Après une interruption brutale, si le verrou `.running` subsiste, vérifier que la session est effectivement arrêtée avant de retirer ce verrou dans ce run.
+
+## Exécuter et transmettre
+
+Sur le Mac, vérifier puis publier ces fichiers sur ta branche.
+
+```sh
+PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
+git diff --check
+git add README.md configs/phase_02.json requirements/phase_02.txt docs/progress.md docs/phases/phase_02.md report/references.bib notebooks/02_cyclegan.ipynb scripts/train_cyclegan.py src/aquavision/{data,models,losses,training}/cyclegan.py tests/test_phase_02.py
+git commit -m "Implémenter CycleGAN et préparer les essais de reprise"
+git push -u origin HEAD
+git rev-parse HEAD
+```
+
+Dans Colab, ouvrir le notebook depuis le dépôt, coller le SHA et choisir un GPU gratuit. Exécuter les sections 1 à 8. La section 2 précède les imports. Après un conflit Pillow, redémarrer le runtime et relancer 1 à 3 avant de continuer. Après la section 8, transmettre les `summary.json` et `history.json` des trois variantes, et les planches privées si utile. Garder les images et checkpoints dans Drive. La section 9 reste désactivée jusqu'à autorisation.
+
+Le budget complet de 30 époques à lot 1 est une **hypothèse de configuration**, soit 9 600 mises à jour par variante, à revoir après mesure. L'estimation utilise la durée moyenne des pas après le premier et inclut la lecture des lots. Avec six mesures et caches variables, elle reste approximative. Elle exclut les passes de validation, l'audit préalable des données, les écritures de checkpoints et les interruptions Colab. À budget constant, comparer les variantes sur le même protocole.
+
+## Vérifications exécutées
+
+Sur Mac CPU, les huit tests du dépôt passent. Les tests de phase 2 vérifient les formes, les pertes finies et les gradients des pertes additionnelles. Une mise à jour V3 artificielle passe aussi avec la largeur et les six blocs de la configuration. La commande d’entraînement refuse un environnement sans CUDA. Un scénario de trois mises à jour V3 compare les quatre réseaux et les deux optimiseurs entre une exécution continue et une reprise après le premier pas. Les états sont égaux bit à bit dans ce scénario. L'empreinte du manifeste réel est vérifiée contre le marqueur local. Le chargement des pixels du gel réel, les essais CUDA, la reprise Drive et la mesure du coût restent à effectuer dans Colab. Aucun entraînement complet et aucun test final n'ont été lancés.
+
+## Trois questions de compréhension
+
+1. Pourquoi G_BA reconstruit-il A après le premier passage dans G_AB ?
+2. Pourquoi prendre A et B dans des groupes disjoints si nous avons des références appariées ?
+3. Quel score décide du meilleur checkpoint et quel ensemble permet de le calculer ?
