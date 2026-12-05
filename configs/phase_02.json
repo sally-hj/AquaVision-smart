@@ -1,0 +1,14 @@
+{
+  "manifest_sha256": "8a94520ae731081ae9442f6cd0f7542296d04b3a17465cecf2a972981731e58b",
+  "seed": 42,
+  "model_width": 32,
+  "residual_blocks": 6,
+  "batch_size": 1,
+  "epochs": 30,
+  "learning_rate": 0.0002,
+  "adam_betas": [0.5, 0.999],
+  "weights": {"adversarial": 1, "cycle": 10, "identity": 5, "edges": 1, "color": 0.1},
+  "checkpoint_steps": 160,
+  "checkpoint_seconds": 1800,
+  "smoke_validation_pairs": 4
+}
