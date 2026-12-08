@@ -1,0 +1,88 @@
+{
+  "manifest_sha256": "8a94520ae731081ae9442f6cd0f7542296d04b3a17465cecf2a972981731e58b",
+  "training_commit": "a86911ffe11826156e2d94d534147f54b7bee44e",
+  "checkpoints": {
+    "V1": 9280,
+    "V2": 5760,
+    "V3": 7680
+  },
+  "geometry": {
+    "size": [
+      128,
+      128
+    ],
+    "interpolation": "Pillow BICUBIC",
+    "color": "RGB uint8",
+    "resize_before_methods": true
+  },
+  "gray_world": {
+    "gain_min": 0.5,
+    "gain_max": 2.0,
+    "min_channel_mean": 1.0
+  },
+  "clahe": {
+    "color_space": "OpenCV uint8 LAB",
+    "channel": "L",
+    "clip_limit": 2.0,
+    "grid": [
+      8,
+      8
+    ]
+  },
+  "primary_metric": "psnr",
+  "ssim": {
+    "data_range": 255,
+    "channel_axis": -1,
+    "gaussian_weights": true,
+    "sigma": 1.5,
+    "use_sample_covariance": false
+  },
+  "bootstrap": {
+    "draws": 2000,
+    "seed": 42,
+    "confidence": 0.95
+  },
+  "visual": {
+    "seed": 42,
+    "random_examples": 6,
+    "extremes_per_direction_per_method": 2,
+    "neighbor_examples": 8
+  },
+  "neighbors": {
+    "threshold_quantile": 0.01,
+    "orientations": 9,
+    "pixels_per_cell": [
+      16,
+      16
+    ],
+    "cells_per_block": [
+      2,
+      2
+    ]
+  },
+  "psnr": {
+    "data_range": 255,
+    "identical_pixels": "infinity"
+  },
+  "uiqm": {
+    "convention": "FUnIE-GAN RGB 0–255, contrast Michelson sans PLIP",
+    "tile_size": 10,
+    "weights": [
+      0.0282,
+      0.2953,
+      3.5753
+    ]
+  },
+  "uciqe": {
+    "convention": "CIELab D65 uniformément divisé par 100",
+    "luminance_quantiles": [
+      0.01,
+      0.99
+    ],
+    "weights": [
+      0.468,
+      0.2745,
+      0.2576
+    ]
+  }
+}

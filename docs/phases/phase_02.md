@@ -92,3 +92,19 @@ Publier ce notebook et `scripts/verify_cyclegan_run.py` avec le journal et le gu
 Le script sauvegarde `latest.pt` tous les 160 pas, à chaque fin d'époque ou après 30 minutes si ce seuil arrive plus tôt. Il met à jour `best.pt` quand le PSNR moyen de validation augmente. La cellule **10** recharge les états des quatre réseaux et des deux Adam sur CPU, rapproche les checkpoints des 9 600 lignes de pertes et des 30 résultats de validation, puis affiche les planches du dernier et du meilleur pas. Transmettre la sortie de cette cellule, `summary.json`, `history.json` et, si utile, les deux planches en privé. Vérifier V1 avant de lancer V2, puis vérifier V2 avant V3. Changer seulement la variante et utiliser un dossier complet distinct.
 
 Si une anomalie exige de modifier le budget, les données, l’architecture ou un autre réglage commun, documenter l'écart avant la comparaison. Relancer les variantes déjà réalisées sous le nouveau protocole commun si elles doivent entrer dans la même ablation. Le contrôle des sauvegardes a réussi sur un run artificiel CPU et a rejeté un checkpoint corrompu. Les runs complets restent à exécuter sur Colab.
+
+Si la cellule 9 s'arrête, relever le message du script affiché avant le code de sortie. Vérifier l'état de `full-V1-protocole-01` avant toute relance. Un dossier absent permet de refaire un premier lancement. Un checkpoint `latest.pt` présent appelle une reprise du même run avec son SHA initial si le budget n'est pas atteint et qu'aucun processus ne tourne. Si le dossier existe sans checkpoint, conserver le dossier et rechercher la cause avant de démarrer un nouvel identifiant.
+
+### V1 complet
+
+Les journaux du run `full-V1-protocole-01` confirment 9 600 mises à jour, 30 validations sur 100 paires et uniquement les pertes de V1. Le meilleur checkpoint est au pas 9 280 (époque 29, 18,4093 dB), contre 17,6466 dB à la dernière époque. Le temps journalisé sur Tesla T4 est de 29 min 30 s jusqu’au dernier point enregistré. La dernière ligne de la cellule 10 est rapportée par l’utilisateur. Cette ligne suit le rechargement et la vérification des checkpoints dans le notebook. Les poids eux-mêmes restent dans Drive.
+
+### V2 complet
+
+Le run `full-V2-protocole-01` confirme 9 600 pas et 30 validations sur 100 paires. Les journaux montrent le terme de contours à chaque pas et l’absence du terme de couleur. Le meilleur PSNR de validation est 18,2209 dB au pas 5 760 (époque 18), contre 17,6306 dB au dernier pas. Le temps journalisé sur Tesla T4 est de 29 min 44 s. La sortie de la cellule 10 indique que la vérification a atteint sa dernière instruction. Ces scores de validation servent à choisir les checkpoints.
+
+### V3 complet et bilan
+
+Le run `full-V3-protocole-01` a démarré au pas 0 au même commit, avec la même configuration commune et le même manifeste UIEB que V1 et V2. Les journaux couvrent 9 600 pas et 30 validations sur 100 paires. Les pertes sont finies et les termes de contours et de couleur sont présents à chaque pas. Le meilleur PSNR moyen de validation est de 18,4446 dB au pas 7 680 (époque 24), contre 17,9904 dB au dernier pas. Le temps journalisé sur Tesla T4 est de 31 min 30 s. La dernière ligne de la cellule 10 a été rapportée après le contrôle des checkpoints sur Colab.
+
+Les checkpoints retenus pour l’évaluation ultérieure sont les `best.pt` de V1 (pas 9 280), V2 (pas 5 760) et V3 (pas 7 680). Les scores de validation servent à sélectionner ces checkpoints. L’évaluation finale sur le test et le volet YOLO restent à faire après autorisation.
