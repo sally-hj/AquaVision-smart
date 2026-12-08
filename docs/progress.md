@@ -42,3 +42,19 @@
 [Guide de phase 2](phases/phase_02.md)
 
 - Lancements complets autorisés et préparés, en commençant par V1. Budget commun de 9 600 pas (30 époques à lot 1). Vérification des deux checkpoints ajoutée et testée sur CPU artificiel. Aucun run complet exécuté à ce stade.
+
+- V1 complet vérifié sur les journaux du run `full-V1-protocole-01` (commit `a86911ffe11826156e2d94d534147f54b7bee44e`). Démarrage au pas 0, 9 600 pas, 30 époques et pertes finies. Validation sur 100 paires. Meilleur PSNR moyen de 18,41 dB à l’époque 29 (pas 9 280). V2 et V3 complètes restent à exécuter.
+
+- V2 complet vérifié sur les journaux de `full-V2-protocole-01`, au même commit et avec le même manifeste et les mêmes réglages communs que V1. Démarrage au pas 0, 9 600 pas, 30 époques, pertes finies et contours actifs. Meilleur PSNR moyen sur 100 paires de 18,22 dB à l’époque 18 (pas 5 760). V3 complète reste à exécuter.
+
+- V3 complet vérifié sur les journaux de `full-V3-protocole-01`. Démarrage au pas 0, 9 600 pas, 30 époques, pertes finies avec contours et couleur actifs. Meilleur PSNR moyen sur 100 paires : 18,44 dB à l’époque 24 (pas 7 680). Les trois runs CycleGAN sont terminés. L’évaluation finale et la phase 3 attendent l’accord de l’utilisateur.
+
+- Phase 2 validée par l’utilisateur. Artefacts de référence à conserver dans Drive, sous `runs/phase_02/full-{V1,V2,V3}-protocole-01/` : `best.pt`, `summary.json`, `history.json` et planches de validation. Les checkpoints sélectionnés correspondent aux pas 9 280 (V1), 5 760 (V2) et 7 680 (V3), au commit `a86911ffe11826156e2d94d534147f54b7bee44e`. Discussion du périmètre de phase 3 uniquement, sans ouverture du test.
+
+## Phase 3 — Évaluation finale UIEB préparée
+
+- Accord reçu pour implémenter la phase 3. Notebook et scripts prêts, configuration explicite et ouverture du test désactivée par défaut.
+- Douze tests locaux réussis, dont quatre tests artificiels de phase 3. La commande finale sans autorisation explicite est rejetée.
+- Calibration sur validation et évaluation des 150 paires réelles à exécuter sur Colab. Aucun score final produit. Les phases 4 et 5 attendent un accord.
+
+[Guide de phase 3](phases/phase_03.md)
