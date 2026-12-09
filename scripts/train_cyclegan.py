@@ -33,6 +33,7 @@ def main():
     parser.add_argument("--run-root", type=Path)
     parser.add_argument("--run-id")
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--initial-sha256", help="Empreinte attendue des quatre réseaux à neuf")
     args = parser.parse_args()
 
     config = json.loads(args.config.read_text())
@@ -114,6 +115,11 @@ def main():
         print(json.dumps({**identity, "environment": environment}), flush=True)
         torch.backends.cudnn.benchmark = False
         trainer = Trainer(config, args.variant, device)
+        if args.initial_sha256:
+            initial = trainer.initialization_digest()
+            if initial != args.initial_sha256:
+                raise ValueError("Initialisation différente du plan expérimental.")
+            environment["initial_weights_sha256"] = initial
         end = args.until_step or math.ceil(len(domains["A"]) / config["batch_size"]) * config["epochs"]
         summary = run_training(trainer, domains, run, identity, end, args.resume, environment)
         summary.update(gpu_free_bytes_at_start=free,

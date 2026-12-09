@@ -1,5 +1,6 @@
 """Étapes d'optimisation, validation et reprise du CycleGAN."""
 
+import hashlib
 from itertools import chain
 import json
 import math
@@ -76,6 +77,13 @@ class Trainer:
         self.generators.step()
         self.discriminators.step()
         return numbers
+
+    def initialization_digest(self):
+        digest = hashlib.sha256()
+        for name, value in self.net.state_dict().items():
+            digest.update(name.encode())
+            digest.update(value.detach().cpu().numpy().tobytes())
+        return digest.hexdigest()
 
     def state(self):
         return {
