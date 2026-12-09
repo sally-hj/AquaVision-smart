@@ -1,6 +1,7 @@
 """Contrôle des données et entraînement CycleGAN sur CUDA."""
 
 import argparse
+from importlib.metadata import version
 import json
 import math
 from pathlib import Path
@@ -17,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from aquavision.data.cyclegan import display_image, frozen_uieb, load_image
-from aquavision.training.cyclegan import Trainer, atomic_write, run_training
+from aquavision.training.cyclegan import Trainer, atomic_write, check_run_space, run_training, save_json
 
 
 def main():
@@ -70,6 +71,11 @@ def main():
     )
     if dirty.strip():
         parser.error("Publier les changements de code avant un run traçable.")
+    if config.get("validation_ssim"):
+        from skimage.metrics import structural_similarity  # Vérifie l'import avant le lancement.
+
+        if not callable(structural_similarity):
+            parser.error("SSIM indisponible.")
     domains = frozen_uieb(args.frozen, config["manifest_sha256"])
     device = torch.device("cuda", 0)
     props = torch.cuda.get_device_properties(device)
@@ -85,15 +91,26 @@ def main():
         "pillow": pillow_version, "numpy": numpy.__version__, "gpu": props.name,
         "gpu_total_bytes": props.total_memory, "gpu_free_bytes_at_start": free,
     }
+    if config.get("validation_ssim"):
+        environment["scikit_image"] = version("scikit-image")
+    args.run_root.mkdir(parents=True, exist_ok=True)
+    environment["drive_free_bytes_at_start"] = check_run_space(
+        args.run_root, config.get("min_free_bytes", 0),
+    )
     run = args.run_root / f"{args.mode}-{args.variant}-{args.run_id}"
     if args.resume:
-        if not (run / "latest.pt").is_file():
-            parser.error(f"Checkpoint introuvable : {run / 'latest.pt'}")
+        if not run.is_dir() or not any((run / name).is_file() for name in (
+            "latest.pt", "best.pt", *(f"epoch-{epoch:03}.pt"
+                                      for epoch in config.get("milestone_epochs", []))
+        )):
+            parser.error(f"Aucun checkpoint de reprise dans {run}")
     else:
         run.mkdir(parents=True, exist_ok=False)
     lock = run / ".running"
     lock.mkdir()
     try:
+        if not args.resume:
+            save_json(run / "run_identity.json", identity)
         print(json.dumps({**identity, "environment": environment}), flush=True)
         torch.backends.cudnn.benchmark = False
         trainer = Trainer(config, args.variant, device)

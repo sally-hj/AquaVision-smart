@@ -12,7 +12,7 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from aquavision.training.cyclegan import Trainer
+from aquavision.training.cyclegan import Trainer, lr_factor
 
 
 def verify_run(folder, expected, train_size=320, validation_size=100):
@@ -41,17 +41,33 @@ def verify_run(folder, expected, train_size=320, validation_size=100):
     if [row["step"] for row in validation] != list(range(per_epoch, total + 1, per_epoch)):
         raise ValueError("Une fin d'époque manque dans le journal de validation.")
     best = max(validation, key=lambda row: row["validation_psnr_db"])
+    if cfg.get("validation_ssim") and any("validation_ssim" not in row for row in validation):
+        raise ValueError("SSIM manquant à une fin d'époque.")
+    if "lr_schedule" in cfg:
+        constant = cfg["lr_schedule"]["constant_epochs"]
+        for row in history:
+            completed = (row["step"] - 1) // per_epoch
+            expected_lr = cfg["learning_rate"] * lr_factor(completed, constant, cfg["epochs"])
+            if not math.isclose(row["learning_rate"], expected_lr, rel_tol=1e-10):
+                raise ValueError(f"Taux inattendu au pas {row['step']}.")
     if best["validation_psnr_db"] != summary["best_validation_psnr_db"]:
         raise ValueError("Le meilleur PSNR du résumé diffère de l'historique.")
 
     trainer = Trainer(cfg, expected["variant"], torch.device("cpu"))
-    for filename, step in (("latest.pt", total), ("best.pt", best["step"])):
+    checkpoints = [("latest.pt", total), ("best.pt", best["step"])]
+    checkpoints.extend((f"epoch-{epoch:03}.pt", per_epoch * epoch)
+                       for epoch in cfg.get("milestone_epochs", []))
+    for filename, step in checkpoints:
         checkpoint = torch.load(folder / filename, map_location="cpu", weights_only=True)
         if (checkpoint["identity"] != expected or checkpoint["step"] != step
                 or checkpoint["history"] != history[:step]
-                or checkpoint["best"] != best["validation_psnr_db"]):
+                or checkpoint["best"] != max(row["validation_psnr_db"]
+                                             for row in validation if row["step"] <= step)):
             raise ValueError(f"{filename} ne correspond pas à l'historique.")
         trainer.restore(checkpoint["trainer"])
+        if trainer.schedulers and any(item.last_epoch != step // per_epoch
+                                      for item in trainer.schedulers.values()):
+            raise ValueError(f"Position du scheduler incohérente : {filename}.")
         if not trainer.generators.state or not trainer.discriminators.state:
             raise ValueError(f"{filename} ne contient pas les états Adam.")
         if not all(torch.isfinite(p).all().item() for p in trainer.net.parameters()):
@@ -64,7 +80,7 @@ def verify_run(folder, expected, train_size=320, validation_size=100):
         "variant": expected["variant"], "completed_steps": total,
         "completed_epochs": cfg["epochs"], "validation_pairs": validation_size,
         "best_step": best["step"], "best_validation_psnr_db": best["validation_psnr_db"],
-        "checkpoints_reloaded_on_cpu": ["latest.pt", "best.pt"],
+        "checkpoints_reloaded_on_cpu": [name for name, _ in checkpoints],
     }
 
 

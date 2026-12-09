@@ -10,7 +10,7 @@ import torch
 
 from aquavision.data.cyclegan import display_image, load_image
 from aquavision.losses.cyclegan import edge_loss, color_loss, generator_losses
-from aquavision.training.cyclegan import Trainer, run_training
+from aquavision.training.cyclegan import Trainer, lr_factor, run_training
 
 
 class CycleGANTest(unittest.TestCase):
@@ -72,3 +72,35 @@ class CycleGANTest(unittest.TestCase):
                 for key, state in opt_a.state_dict()["state"].items():
                     for field, value in state.items():
                         self.assertTrue(torch.equal(value, opt_b.state_dict()["state"][key][field]))
+
+
+    def test_scheduled_resume_ssim_and_milestones(self):
+        self.assertEqual([lr_factor(i, 50, 100) for i in (0, 49, 50, 75, 99, 100)],
+                         [1.0, 1.0, 1.0, 0.5, 0.02, 0.0])
+        cfg = {**self.config, "epochs": 4, "lr_schedule": {"constant_epochs": 2},
+               "validation_ssim": True, "milestone_epochs": [2, 4]}
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            a, b = root / "a.png", root / "b.png"
+            Image.new("RGB", (128, 128), (30, 60, 100)).save(a)
+            Image.new("RGB", (128, 128), (60, 60, 60)).save(b)
+            domains = {"A": [a, a], "B": [b, b], "val": [("sample", a, b)]}
+            identity = {"mode": "full", "variant": "V1", "config": cfg}
+            continuous_run, resumed_run = root / "continuous", root / "resume"
+            continuous_run.mkdir()
+            resumed_run.mkdir()
+            continuous, resumed = (Trainer(cfg, "V1", self.cpu) for _ in range(2))
+            run_training(continuous, domains, continuous_run, identity, 8, False)
+            run_training(Trainer(cfg, "V1", self.cpu), domains, resumed_run, identity, 7, False)
+            summary = run_training(resumed, domains, resumed_run, identity, 8, True)
+            self.assertEqual(summary["completed_epochs"], 4)
+            self.assertEqual(summary["resumed_from_step"], 7)
+            self.assertEqual(summary["validation_pairs"], 1)
+            for k, value in continuous.net.state_dict().items():
+                self.assertTrue(torch.equal(value, resumed.net.state_dict()[k]))
+            for epoch in (2, 4):
+                checkpoint = torch.load(resumed_run / f"epoch-{epoch:03}.pt", weights_only=True)
+                self.assertEqual(checkpoint["step"], 2 * epoch)
+                self.assertIn("validation_ssim", checkpoint["history"][-1])
+                self.assertEqual(checkpoint["trainer"]["schedulers"]["generators"]["last_epoch"], epoch)
+            self.assertEqual(resumed.generators.param_groups[0]["lr"], 0)

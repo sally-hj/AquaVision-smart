@@ -108,3 +108,28 @@ Le run `full-V2-protocole-01` confirme 9 600 pas et 30 validations sur 100 paire
 Le run `full-V3-protocole-01` a démarré au pas 0 au même commit, avec la même configuration commune et le même manifeste UIEB que V1 et V2. Les journaux couvrent 9 600 pas et 30 validations sur 100 paires. Les pertes sont finies et les termes de contours et de couleur sont présents à chaque pas. Le meilleur PSNR moyen de validation est de 18,4446 dB au pas 7 680 (époque 24), contre 17,9904 dB au dernier pas. Le temps journalisé sur Tesla T4 est de 31 min 30 s. La dernière ligne de la cellule 10 a été rapportée après le contrôle des checkpoints sur Colab.
 
 Les checkpoints retenus pour l’évaluation ultérieure sont les `best.pt` de V1 (pas 9 280), V2 (pas 5 760) et V3 (pas 7 680). Les scores de validation servent à sélectionner ces checkpoints. L’évaluation finale sur le test et le volet YOLO restent à faire après autorisation.
+
+## Série complémentaire à 100 époques
+
+L’encadrante demande au minimum 50 époques et recommande 100, d’après la précision transmise par l’utilisateur. La fiche locale ne donnait pas ce budget. Les runs `full-{V1,V2,V3}-protocole-01` et l’évaluation UIEB de phase 3 sont des résultats préliminaires conservés. Le test a déjà été consulté. Une future mesure sur ce test sera signalée comme réévaluation. Le pilote nearest/bilinear attend.
+
+Le profil `configs/phase_02_100_epochs.json` fixe 100 époques, 32 000 pas, lot 1, graine 42 et mêmes architecture, pertes et partitions. Les précédents runs utilisaient Adam à 2e-4 fixe. Pour la nouvelle série, conserver 2e-4 pendant les 50 premières époques, puis décroître linéairement jusqu’à zéro après l’époque 100. Le premier lot de l’époque 51 est encore à 2e-4, celui de l’époque 100 à 4e-6. La comparaison avec les runs préliminaires associe budget différent et scheduler différent. La validation utilise les 100 paires à chaque époque. Le PSNR moyen porte sur les tenseurs flottants ramenés en [0,1]. Le SSIM gaussien RGB (sigma 1,5, covariance population) porte sur ces mêmes tenseurs, indépendamment de l’export PNG. Les planches réemploient les quatre premiers identifiants de validation, dans l’ordre du manifeste. Le meilleur checkpoint est sélectionné uniquement par PSNR. En cas d’égalité, le plus ancien est conservé.
+
+### Commandes de publication et Colab
+
+```sh
+git diff --check
+git add configs/phase_02_100_epochs.json requirements/phase_02_100_epochs.txt \
+  notebooks/02_cyclegan.ipynb scripts/train_cyclegan.py scripts/verify_cyclegan_run.py \
+  src/aquavision/training/cyclegan.py tests/test_phase_02.py \
+  docs/protocol.md docs/progress.md docs/phases/phase_02.md
+git commit -m "Préparer CycleGAN 100 époques et ses checkpoints"
+git push -u origin HEAD
+git rev-parse HEAD
+```
+
+Dans un runtime Colab GPU gratuit, exécuter 1 à 5 avec le SHA publié. Les cellules 6 à 8 concernent les anciens essais courts. Dans la cellule 9, choisir `AUTORISER_LONG = True`, `REPRENDRE_LONG = False`, `VARIANTE = "V1"` et `RUN_ID = "budget100-01"`. Vérifier que le budget affiché est 32 000 et que le nouveau dossier est `full-V1-budget100-01`. Le script refuse l’écrasement d’un dossier, contrôle l’espace Drive (minimum 1 Gio libre avant lancement et avant sauvegarde) et conserve les journaux. En cas d’erreur calculable, il s’arrête et écrit `diagnostics.jsonl` si Drive est disponible.
+
+À la reprise, réutiliser mêmes SHA, profil, identifiant et variante avec `REPRENDRE_LONG = True`. Si `.running` subsiste, vérifier dans Colab que l’ancien runtime et son processus sont arrêtés avant de retirer uniquement ce dossier vide. Les poids, Adam, schedulers, états aléatoires et position du prochain lot sont restaurés. En cas de coupure entre écritures Drive, le script utilise le checkpoint cohérent le plus avancé parmi latest, best et les jalons. À la fin, la cellule 10 recharge `latest.pt`, `best.pt`, `epoch-050.pt` (16 000 pas) et `epoch-100.pt` (32 000 pas). Transmettre sa sortie, `summary.json` et `history.json` avant de lancer V2 et V3. Si une interruption survient juste après le dernier checkpoint et avant le résumé, reprendre pour finaliser les métadonnées.
+
+Les durées précédentes sur T4 donnent par extrapolation environ 1 h 38 à 1 h 45 par run, avant l’éventuel surcoût du SSIM et des interruptions. Prévoir environ cinq heures cumulées dans des conditions similaires. Cent époques donnent davantage d’occasions de stabiliser l’apprentissage et de sélectionner un checkpoint. Le gain en fidélité visuelle, la disparition des artefacts et le gain de détection restent à démontrer.
