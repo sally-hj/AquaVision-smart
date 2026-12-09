@@ -59,3 +59,17 @@ Le code et le notebook sont implémentés. Les 12 tests locaux sont passés, don
 1. Pourquoi les mêmes identifiants sont-ils utilisés pour toutes les méthodes ?
 2. Pourquoi rééchantillonner des groupes plutôt que des images isolées ?
 3. Pourquoi un meilleur score UIQM ne prouve-t-il pas une meilleure détection ?
+
+## Résultats reçus et diagnostic initial
+
+Le run Colab exporte 150 paires, 750 scores et 900 PNG, avec zéro ligne non finie d’après `execution.json`. Les six JSON reçus passent leur contrôle SHA-256 et les 900 lignes du manifeste ont été recoupées avec le manifeste figé. Les CSV et images restent nécessaires pour la contre-vérification indépendante des scores individuels et de l’aspect visuel.
+
+| Condition | PSNR moyen (dB) | IC 95 % PSNR (dB) | Δ PSNR vs brute et IC 95 % (dB) | SSIM | UIQM | UCIQE |
+| --- | ---: | --- | --- | ---: | ---: | ---: |
+| Brute | 17,735 | [16,951 ; 18,658] | Référence | 0,763 | 2,775 | 0,322 |
+| Classique | 16,329 | [15,843 ; 16,811] | −1,407 [−2,362 ; −0,533] | 0,818 | 3,280 | 0,308 |
+| V1 | 18,106 | [17,712 ; 18,511] | +0,371 [−0,514 ; +1,184] | 0,617 | 3,242 | 0,388 |
+| V2 | 17,711 | [17,340 ; 18,094] | −0,024 [−0,912 ; +0,764] | 0,572 | 3,300 | 0,382 |
+| V3 | 17,894 | [17,480 ; 18,307] | +0,159 [−0,721 ; +0,958] | 0,603 | 3,279 | 0,399 |
+
+Les trois IC appariés CycleGAN incluent zéro. Le classique réduit le PSNR moyen et présente le SSIM moyen le plus élevé. Les mesures sans référence ne suffisent pas à juger le naturel des couleurs ou des textures. Pour `756_img_`, la sélection exportée indique −31,55 dB en V1 et environ −30,5 à −31,3 dB dans les autres conditions traitées. Le calcul des scores absolus nécessite `scores.csv` et les PNG natifs brute, V1 et référence. Conserver cette évaluation avec sa provenance. Toute future adaptation doit se faire sur train/validation et toute nouvelle mesure sur le même test doit être signalée comme postérieure à sa consultation.
