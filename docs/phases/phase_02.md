@@ -152,3 +152,45 @@ La cellule 5 mesure trois lots du premier ordre d’entraînement sur les poids 
 - Transmettre `plan.json`, `probe_gradients.csv`, les deux journaux et résumés d’entraînement, `comparaison/{scores_par_image,grille_aveugle,cle_A_B_a_ouvrir_apres_revue}.csv`, le résumé et la provenance. Garder les planches dans Drive privé.
 
 Un pilote de cinq époques avec une graine donne un signal de développement local. Les effets tardifs et la variabilité entre tirages ne sont pas estimés. Aucune ouverture du test ou modification des runs complets n’est prévue ici.
+
+### Exécuter le même pilote sur Kaggle GPU
+
+Utiliser le notebook privé `notebooks/02_diagnostic_v2_contours_kaggle.ipynb`. Le notebook Colab reste disponible. L’export contient les deux fichiers du gel inchangés et 840 images : 320 brutes A, 320 références B et 200 fichiers des 100 paires de validation. Le manifeste complet conserve ses lignes de test, tandis que l’archive ne contient aucune image de ce test, aucun fichier TrashCan et aucun checkpoint. Le chargeur contrôle les octets des images utilisées contre le manifeste original.
+
+#### Export dans Colab CPU
+
+Dans une session CPU, remplacer le SHA puis exécuter cette cellule. Le dossier figé reste en lecture seule pour le script.
+
+```python
+from pathlib import Path
+import subprocess
+import sys
+from google.colab import drive, files
+
+COMMIT = "COLLER_LE_SHA_PUBLIE"
+drive.mount("/content/drive")
+root = Path("/content/drive/MyDrive/AquaVision-smart")
+frozen = root / "data/prepared/phase_01/fige-4e198c6dfda3f7ec53fd65b9ff3f48045a1c0a19e55eab8b9d7ea31be273dca4"
+repo = Path("/content") / f"AquaVision-smart-{COMMIT}"
+if not repo.exists():
+    subprocess.run(["git", "clone", "--no-checkout",
+                    "https://github.com/sally-hj/AquaVision-smart.git", str(repo)], check=True)
+subprocess.run(["git", "-C", str(repo), "checkout", "--detach", COMMIT], check=True)
+archive = Path("/content/uieb-pilote-prive.zip")
+subprocess.run([sys.executable, str(repo / "scripts/export_uieb_pilot.py"),
+                "--frozen", str(frozen), "--output", str(archive)], check=True)
+files.download(str(archive))
+```
+
+Dans Kaggle, ouvrir **Datasets → New Dataset**, envoyer le ZIP et choisir **Private**. Importer le notebook comme notebook privé, puis **Add Input** et sélectionner la version de ce dataset privé. Vérifier que le sous-dossier `fige-…` et les chemins d’images ont été conservés. Si nécessaire, téléverser le dossier extrait en conservant cette arborescence. UIEB reste soumis à ses restrictions de redistribution. Garder les entrées et sorties privées. Depuis les paramètres du notebook, activer un GPU et activer Internet pour le clonage et l’installation si nécessaire. [Datasets Kaggle](https://www.kaggle.com/docs/datasets) · [Notebooks Kaggle](https://www.kaggle.com/docs/notebooks)
+
+#### Cellules et sauvegardes
+
+1. Cellule 1 : renseigner `COMMIT` et le chemin réel de `FROZEN` dans `/kaggle/input`. Garder `SAUVEGARDE = None` pour un nouveau pilote. Le dossier de sortie est `/kaggle/working/runs/diagnostic_v2_edges/pilot-01`.
+2. Cellules 2 et 3 : installer les dépendances du pilote et vérifier le GPU et les imports. Le script d’installation ne réinstalle pas PyTorch. Les versions attendues de Pillow et scikit-image sont 12.0.0 et 0.26.0. En cas de modules déjà importés à une autre version, redémarrer avant de reprendre les cellules 1 à 3.
+3. Cellules 4 et 5 : vérifier les empreintes, les images et les effectifs, puis préparer le plan et la mesure des gradients. Cellule 6 pour A, cellule 7 pour B. Activer explicitement `LANCER_A` ou `LANCER_B`. Lorsque les deux runs sont au pas 1 600, exécuter la cellule 8, puis noter les planches avant de lire la clé.
+4. Cellule 9 : exporter un ZIP privé après l’arrêt d’un run, par exemple après A puis à la fin sous un nom distinct. Télécharger depuis les fichiers Kaggle et importer le ZIP dans Drive privé. Il contient le plan, les configurations, les checkpoints, les journaux, les diagnostics et, lorsqu’ils existent, la comparaison, les planches et la grille. Sauvegarder aussi la grille remplie à part si elle est éditée localement.
+5. Dans Kaggle, pour conserver les sorties d’une session interactive choisir **Save Version → Quick Save** avec l’option de sauvegarde des fichiers de sortie si elle est proposée, puis vérifier leur présence dans l’onglet **Output** de la version. **Save & Run All** lance une nouvelle session et réexécute les cellules. Il ne capture pas le dossier de travail interactif. Récupérer l’archive avant de quitter la session si les sorties sauvegardées sont absentes. `/kaggle/working` ne constitue pas une sauvegarde durable. [Versions Kaggle](https://www.kaggle.com/docs/notebooks) · [Options de sauvegarde](https://www.kaggle.com/product-feedback/161328)
+6. Pour la reprise, joindre les sorties sauvegardées ou un dataset privé contenant le ZIP extrait. Cellule 1 : utiliser le commit du `plan.json` et renseigner `SAUVEGARDE` avec le dossier `pilot-01` sous `/kaggle/input`. Relancer 1 à 5. La cellule 4 vérifie les configurations, le manifeste, les identités des checkpoints, leur pas et l’empreinte initiale avant de copier vers un emplacement neuf. En cellule 6 ou 7, activer le drapeau de reprise du réglage interrompu. Un réglage déjà au pas 1 600 passe directement à la comparaison une fois l’autre terminé. Si une sauvegarde contient un verrou, la cellule s’arrête. Vérifier la fin du processus source avant de préparer une nouvelle copie de la sauvegarde sans ce verrou.
+
+Les règles scientifiques du pilote ne changent pas. La validation réelle sur Kaggle, les temps GPU et la persistance de la version restent à vérifier dans ton compte.
