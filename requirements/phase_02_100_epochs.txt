@@ -1,0 +1,3 @@
+-r phase_02.txt
+# SSIM de validation, même version que l'évaluation préliminaire.
+scikit-image==0.26.0

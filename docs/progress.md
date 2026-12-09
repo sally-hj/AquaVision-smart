@@ -58,3 +58,7 @@
 - Calibration sur validation et évaluation des 150 paires réelles à exécuter sur Colab. Aucun score final produit. Les phases 4 et 5 attendent un accord.
 
 [Guide de phase 3](phases/phase_03.md)
+
+- Évaluation UIEB de phase 3 exécutée sur Colab au commit `212109bfb0f90b4f25f073f69ec5c4ec7c5ae0ba`. Six fichiers JSON reçus correspondent aux empreintes de `COMPLETE.json`. Les 900 entrées du manifeste de sortie correspondent aux 150 identifiants, références et groupes du gel et aux checkpoints attendus. Les CSV et PNG n’étaient pas disponibles localement au premier diagnostic. Le test est maintenant consulté. Aucun changement de réglage ni lancement de phase 4.
+
+- Série complémentaire CycleGAN préparée après précision de l’encadrante : 50 époques minimales, 100 retenues par variante, 32 000 pas. Scheduler commun à taux initial fixe puis décroissance linéaire, SSIM de validation et jalons 50/100 ajoutés. Les 13 tests CPU passent, dont la reprise avec scheduler en cours d’époque. Aucun run de 100 époques lancé. Les résultats préliminaires de 30 époques sont conservés après consultation du test UIEB. Le pilote d’interpolation et la phase 4 restent reportés.
