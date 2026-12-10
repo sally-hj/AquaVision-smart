@@ -64,3 +64,5 @@
 - Série complémentaire CycleGAN préparée après précision de l’encadrante : 50 époques minimales, 100 retenues par variante, 32 000 pas. Scheduler commun à taux initial fixe puis décroissance linéaire, SSIM de validation et jalons 50/100 ajoutés. Les 13 tests CPU passent, dont la reprise avec scheduler en cours d’époque. Aucun run de 100 époques lancé. Les résultats préliminaires de 30 époques sont conservés après consultation du test UIEB. Le pilote d’interpolation et la phase 4 restent reportés.
 
 - Pilote diagnostique V2 sur la pondération des contours préparé (1 contre 2, 1 600 pas chacun, train/validation). Expérience exploratoire définie après consultation du test initial. Les configurations finales restent inchangées. Aucun pilote ni entraînement complet V2/V3 lancé.
+
+- Adaptation du pilote V2 à Kaggle : notebook séparé, export UIEB privé train/validation et import vérifié des sauvegardes. Aucun entraînement ni publication de données déclenché.
