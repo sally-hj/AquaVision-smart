@@ -194,3 +194,45 @@ Dans Kaggle, ouvrir **Datasets → New Dataset**, envoyer le ZIP et choisir **Pr
 6. Pour la reprise, joindre les sorties sauvegardées ou un dataset privé contenant le ZIP extrait. Cellule 1 : utiliser le commit du `plan.json` et renseigner `SAUVEGARDE` avec le dossier `pilot-01` sous `/kaggle/input`. Relancer 1 à 5. La cellule 4 vérifie les configurations, le manifeste, les identités des checkpoints, leur pas et l’empreinte initiale avant de copier vers un emplacement neuf. En cellule 6 ou 7, activer le drapeau de reprise du réglage interrompu. Un réglage déjà au pas 1 600 passe directement à la comparaison une fois l’autre terminé. Si une sauvegarde contient un verrou, la cellule s’arrête. Vérifier la fin du processus source avant de préparer une nouvelle copie de la sauvegarde sans ce verrou.
 
 Les règles scientifiques du pilote ne changent pas. La validation réelle sur Kaggle, les temps GPU et la persistance de la version restent à vérifier dans ton compte.
+
+## Nouvelle série · V1 de référence officielle
+
+Le nouveau run teste un ensemble de différences entre implémentations. Les anciens modèles et leurs scores restent archivés. Le pilote V2 a été préparé et son résultat détaillé n’a pas été reçu. Le test UIEB a déjà été consulté dans une expérience précédente. Cette série travaille sur train et validation, avec les mêmes partitions.
+
+| Composant | V1 AquaVision | V1 de référence |
+| --- | --- | --- |
+| Générateurs | Largeur 32, six blocs à 32 × 32, remontée nearest suivie de convolution | ResNet officiel six blocs, largeur 64, convolutions transposées |
+| Discriminateurs | PatchGAN, largeur 32 | PatchGAN `basic` (70 × 70), largeur 64 |
+| Normalisation | InstanceNorm, sans dropout | InstanceNorm sans affine ni statistiques suivies, sans dropout |
+| Pertes | LSGAN, cycles 10 et identité 5 par direction | LSGAN, `lambda_A=lambda_B=10` et `lambda_identity=0.5`, donnant 5 par direction |
+| Images synthétiques pour D | Sorties courantes détachées | Deux mémoires de 50 images, tirage avec remplacement possible des entrées, détachement dans le calcul D |
+| Optimisation | Gradients des deux objectifs calculés puis pas des deux Adam | `optimize_parameters()` officiel avance G puis D, à partir des sorties de départ et des mémoires pour D |
+| Données | RGB, bicubique 128 × 128, [−1,1], permutations indépendantes A/B, sans augmentation | Même chargeur AquaVision pour garder géométrie et ordre comparables. Le chargeur standard upstream tire B avec remise et permet des transformations aléatoires. |
+
+Ces écarts sont des choix d’implémentation. Aucun nouveau bug expliquant le flou n’a été démontré. Si les résultats changent, l’expérience ne permet pas d’isoler un effet de la largeur, de l’interpolation ou de la mémoire. Les validations doivent examiner les couleurs, les détails, le flou, les halos et les taches. Une hausse du PSNR seule ne montre pas que les artefacts ont disparu. [Code officiel épinglé](https://github.com/junyanz/pytorch-CycleGAN-and-pix2pix/tree/2a7afba2895d52556dd5dfe07e8555ef657ced6f)
+
+### Profil, validation et reprise
+
+`configs/cyclegan_reference_v1.json` fixe l’amont exact et le profil. Deux générateurs et deux discriminateurs partent d’une initialisation normale d’écart-type 0,02, graine 42, RGB en entrée et sortie. Lot 1, 320 mises à jour par époque et 32 000 au total. Adam à 2e-4, β₁ = 0,5 et β₂ = 0,999. Le scheduler **officiel** utilise `n_epochs=50`, `n_epochs_decay=50`, `epoch_count=1`, avec mise à jour après chaque époque. Après 50 époques terminées, l’époque 51 utilise 2e-4 × 50/51. L’époque 100 utilise 2e-4 / 51, puis le taux passe à zéro. Ce calendrier est légèrement différent de celui du run AquaVision à 100 époques.
+
+`src/aquavision/training/reference_cyclegan.py` adapte le modèle officiel au chargeur et au suivi AquaVision. Les usines de réseaux, l’initialisation et le scheduler viennent du dépôt officiel, ainsi que la boucle d’optimisation de chaque pas. L’adaptateur choisit explicitement le périphérique et rattache Adam aux paramètres déplacés avant la première mise à jour. Il ajoute des contrôles de pertes et de gradients. La sauvegarde standard upstream enregistre les poids par réseau. Le checkpoint AquaVision ajoute les deux Adam, leurs schedulers, les deux mémoires d’images, l’époque, le pas, l’historique et les états aléatoires Python, Torch et CUDA. Les permutations des lots sont déterministes. Un changement de matériel ou de noyaux CUDA peut changer la suite numérique.
+
+`scripts/train_reference_v1.py` contrôle la provenance, entraîne, recharge les quatre checkpoints et permet la comparaison. `src/aquavision/training/cyclegan.py` fournit la validation et le suivi communs, avec un nom configurable pour le meilleur checkpoint. Chaque époque mesure PSNR et SSIM sur les 100 paires et produit une planche sur les quatre exemples de validation prédéfinis. `best_psnr.pt` maximise le PSNR moyen et garde le premier en cas d’égalité. Le SSIM correspondant figure dans l’historique et le contrôle final. Les jalons 50 et 100 contiennent 16 000 et 32 000 mises à jour. `latest.pt` est sauvegardé tous les 160 pas ou à une fin d’époque, avec un seuil temporel additionnel de 30 minutes.
+
+La comparaison finale de validation traite les mêmes 100 paires à 128 px avec PSNR/SSIM sur les pixels RGB 8 bits. Elle affiche brute, classique gray world + CLAHE, V1 officielle et référence. Ajouter l’ancienne V1 via `ANCIEN_BEST` si disponible. Avec le checkpoint de 100 époques, la comparaison est plus proche en budget. L’ancienne V1 facultative doit être le `best.pt` retenu sur validation. Les métriques flottantes du journal peuvent légèrement différer de celles des pixels de la comparaison.
+
+### Kaggle et fichiers à transmettre
+
+1. Publier le code. Importer `notebooks/02_cyclegan_reference_v1_kaggle.ipynb` comme notebook privé et attacher le dataset UIEB privé déjà utilisé pour le pilote. En cellule 1, renseigner le commit AquaVision publié et le chemin de `FROZEN` sous `/kaggle/input`. Laisser `ANCIEN_BEST` et `SAUVEGARDE` vides pour démarrer.
+2. Activer GPU et Internet. Relancer 1 à 3. Le notebook récupère les deux commits, garde le PyTorch CUDA Kaggle et contrôle l’environnement et les empreintes. La cellule 4 ne copie un ancien run que si `SAUVEGARDE` est fourni et compatible. La cellule 5, avec `LANCER_ESSAI=True`, vérifie deux pas dans un dossier indépendant. Consulter son `summary.json` et ses pertes. Cet essai ne fournit pas un résultat de restauration.
+3. Cellule 6 : mettre `LANCER_LONG=True`, `REPRENDRE=False` pour un nouveau dossier. Après coupure, conserver nom, SHA et données. Si une sauvegarde durable est attachée, renseigner `SAUVEGARDE`, exécuter 1 à 4 et utiliser `REPRENDRE=True` en 6. Si un verrou reste présent, vérifier l’arrêt du processus avant de traiter le verrou. Aucun retrait automatique. Si le run est déjà complet, passer à 7.
+4. Cellule 7 : vérifier les quatre checkpoints et comparer sur validation. Cellule 8 : produire deux ZIP uniques portant le pas, un léger et un complet avec les poids. Télécharger les ZIP depuis les sorties Kaggle et conserver le complet en privé dans Drive. La procédure de sauvegarde de version Kaggle décrite plus haut s’applique. Le stockage de session seul peut disparaître.
+5. Transmettre le ZIP léger ou `run_identity.json`, `summary.json`, `history.json`, `verified.json`, les planches et les fichiers de comparaison. Conserver le ZIP complet pour la reprise.
+
+Tests locaux contre le clone officiel : pas d’optimisation CPU artificiel, formes et pertes finies, calendrier, sauvegarde et reprise comprenant les mémoires, avec égalité des réseaux et mémoires dans le scénario CPU testé. Le run réel et le GPU Kaggle restent à vérifier. Aucun V2/V3, traitement TrashCan ou entraînement YOLO lancé.
+
+Le profil officiel compte environ 7,84 M de paramètres par générateur et 2,76 M par discriminateur, contre 1,97 M et 0,69 M pour la V1 AquaVision. Un pas CPU artificiel a été vérifié aussi avec la largeur de production. Commande utilisée pour les 15 tests, dont deux contre l’amont :
+
+```sh
+AQUAVISION_UPSTREAM=/tmp/aquavision-cyclegan-upstream PYTHONPATH=src .venv/bin/python -m unittest discover -s tests
+```

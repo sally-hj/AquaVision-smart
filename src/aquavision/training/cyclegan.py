@@ -78,6 +78,10 @@ class Trainer:
         self.discriminators.step()
         return numbers
 
+    @property
+    def validation_generator(self):
+        return self.net["G_AB"]
+
     def initialization_digest(self):
         digest = hashlib.sha256()
         for name, value in self.net.state_dict().items():
@@ -178,12 +182,13 @@ def run_training(trainer, domains, run, identity, end_step, resume, environment=
     per_epoch = math.ceil(len(domains["A"]) / size)
     total = per_epoch * cfg["epochs"]
     latest = run / "latest.pt"
+    best_path = run / cfg.get("best_checkpoint", "best.pt")
     step, history, best, elapsed = 0, [], None, 0.0
     sessions = []
     milestones = set(cfg.get("milestone_epochs", [])) if identity["mode"] == "full" else set()
     if resume:
         # Si Drive a coupé entre deux écritures, best ou un jalon peut être en avance.
-        candidates = [latest, run / "best.pt",
+        candidates = [latest, best_path,
                       *(run / f"epoch-{epoch:03}.pt" for epoch in sorted(milestones))]
         state = None
         for path in candidates:
@@ -238,7 +243,7 @@ def run_training(trainer, domains, run, identity, end_step, resume, environment=
                 improved = False
                 if boundary:
                     row.update(validate(
-                        trainer.net["G_AB"], validation, trainer.device, run / f"val-{step:06}.png",
+                        trainer.validation_generator, validation, trainer.device, run / f"val-{step:06}.png",
                         with_ssim=cfg.get("validation_ssim", False),
                     ))
                     improved = best is None or row["validation_psnr_db"] > best
@@ -256,7 +261,7 @@ def run_training(trainer, domains, run, identity, end_step, resume, environment=
                              "seconds": elapsed + perf_counter() - session_start,
                              "sessions": sessions}
                     if improved:
-                        atomic_write(run / "best.pt", lambda path: torch.save(state, path))
+                        atomic_write(best_path, lambda path: torch.save(state, path))
                     if epoch_end and epoch + 1 in milestones:
                         atomic_write(run / f"epoch-{epoch + 1:03}.pt",
                                      lambda path: torch.save(state, path))

@@ -66,3 +66,5 @@
 - Pilote diagnostique V2 sur la pondération des contours préparé (1 contre 2, 1 600 pas chacun, train/validation). Expérience exploratoire définie après consultation du test initial. Les configurations finales restent inchangées. Aucun pilote ni entraînement complet V2/V3 lancé.
 
 - Adaptation du pilote V2 à Kaggle : notebook séparé, export UIEB privé train/validation et import vérifié des sauvegardes. Aucun entraînement ni publication de données déclenché.
+
+- V1 CycleGAN de référence officielle préparée pour Kaggle (amont épinglé `2a7afba2895d52556dd5dfe07e8555ef657ced6f`, 100 époques, validation UIEB). Vérifications CPU artificielles contre le clone officiel. Aucun run de référence lancé. Résultats détaillés du pilote V2 non reçus. Phases TrashCan et YOLO en attente.
