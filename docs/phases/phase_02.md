@@ -236,3 +236,44 @@ Le profil officiel compte environ 7,84 M de paramètres par générateur et 2,76
 ```sh
 AQUAVISION_UPSTREAM=/tmp/aquavision-cyclegan-upstream PYTHONPATH=src .venv/bin/python -m unittest discover -s tests
 ```
+
+### Résultat Kaggle · uieb-100-01
+
+Le ZIP léger reçu s’ouvre et ses 107 fichiers passent le contrôle CRC. Le résumé et les journaux identifient le commit AquaVision `e05d5e11bf6d9455844d43c26d78f162a92da228` et le manifeste UIEB `8a94520ae731081ae9442f6cd0f7542296d04b3a17465cecf2a972981731e58b`. L’historique contient 32 000 pas consécutifs, des valeurs finies et une mesure PSNR/SSIM à chacune des 100 époques. Le run a démarré au pas 0 sur Tesla T4 et le résumé indique environ 2 h 25 jusqu’à la dernière mise à jour.
+
+Le meilleur PSNR du journal est de 19,5467 dB à l’époque 37 (11 840 pas, SSIM 0,6928). À l’époque 50, les scores sont de 19,3362 dB et 0,6697. À l’époque 100, ils sont de 18,3198 dB et 0,5506. Le taux consigné commence à décroître à l’époque 51. La cellule 7 rapporte le rechargement de `latest.pt`, `best_psnr.pt`, `epoch-050.pt` et `epoch-100.pt`. L’empreinte du meilleur checkpoint est cohérente entre `verified.json` et le résumé de comparaison. La vérification indépendante des poids requiert le ZIP complet privé.
+
+Les deux CSV de validation ont été joints par identifiant. Les 100 identifiants sont les mêmes et les scores de la brute coïncident à la précision numérique. Les colonnes « hausses » indiquent le nombre d’images qui dépassent la brute sur chaque métrique. Il n’y a aucune égalité pour ces méthodes.
+
+| Méthode | PSNR moyen (dB) | SSIM moyen | Hausses PSNR / 100 | Hausses SSIM / 100 |
+| --- | ---: | ---: | ---: | ---: |
+| Brute | 17,9512 | 0,7879 | — | — |
+| Gray world + CLAHE | 17,0223 | 0,8312 | 41 | 64 |
+| V1 AquaVision, meilleur checkpoint sur 30 époques | 18,4088 | 0,6335 | 60 | 11 |
+| V1 AquaVision, meilleur checkpoint sur 100 époques | 19,1602 | 0,6657 | 67 | 15 |
+| V1 officielle, meilleur checkpoint sur 100 époques | 19,5462 | 0,6926 | 69 | 26 |
+
+Les 12 couples PSNR/SSIM recalculés à partir des quatre exemples de la planche RGB à 128 × 128 correspondent au CSV. Les brutes et références de ces quatre exemples ont les mêmes pixels dans les deux archives. Sur `101_img_`, la V1 officielle atténue la dominante verte et présente une trame dans l’eau et un assombrissement en bas à droite. Sur `106_img_`, la diagonale ressort davantage que dans la V1 AquaVision et les détails fins restent moins définis que dans la brute. Sur `11064` et `11398`, la trame dans l’eau et les zones sombres persistent. Le classique préserve davantage les textures sur ces exemples et accentue parfois les tons chauds ou roses. La trame apparaît à la résolution de la planche. Son origine précise reste indéterminée.
+
+Avec une seule graine et plusieurs écarts d’implémentation, le gain moyen de 0,386 dB et de 0,0269 en SSIM sur la V1 AquaVision de même budget ne permet pas d’isoler une cause. La V1 officielle conserve un écart de −0,0953 en SSIM moyen par rapport à la brute. Cette comparaison reste limitée à la validation. Le score de phase 3 et ses artefacts restent archivés.
+
+### V2 officielle avec contrainte de contours
+
+La Fiche 09 demande une variante avec constance des contours. Le coefficient **1** et la formule sont les choix déjà consignés dans AquaVision. La V2 charge le même profil que la V1 officielle dans `configs/cyclegan_reference_v1.json` et lit le coefficient dans `configs/phase_02.json`. Même commit amont, six blocs résiduels, largeur 64, convolutions transposées, graine 42, initialisation normale, entrées RGB bicubiques à 128 px et données figées. Même Adam à 0,0002 avec β₁ = 0,5 et β₂ = 0,999, même scheduler officiel sur 50 puis 50 époques. Le lot de 1 donne 320 pas par époque et 32 000 au total. Le gel et le chargeur imposent les deux domaines train disjoints et les 100 paires de validation.
+
+Dans `src/aquavision/training/reference_cyclegan.py`, la V2 reprend les calculs amont adversariaux, de cycle et d’identité, puis ajoute `edge_loss(A, G_AB(A)) + edge_loss(B, G_BA(B))` avant la rétropropagation commune. La fonction `edge_loss` calcule la moyenne des écarts L1 entre différences horizontales et verticales de luminance. Les deux entrées utilisent des RGB normalisés dans [−1, 1]. Par exemple, si une transition claire vers sombre est franche dans A et lissée dans G_AB(A), le terme pénalise l’écart de pente. Les sorties générées gardent leur graphe de calcul. Chaque terme de contour agit sur le générateur du même sens. La boucle amont conserve l’ordre des mises à jour et les mémoires des discriminateurs.
+
+`scripts/train_reference_v1.py --variant V2` entraîne depuis zéro dans un dossier distinct. Avant les mises à jour, il mesure sur le premier lot d’entraînement les deux termes pondérés et les normes L2 de leurs gradients, ainsi que les normes de l’objectif V1 sur chacun des deux générateurs. `contours_audit.json` rapporte ces valeurs et leur ratio. Un gradient de contours nul ou non fini arrête le départ. L’historique conserve `edges_AB` et `edges_BA` à chaque pas. Les 100 paires de validation et les planches fixes servent au suivi de fin d’époque. `best_psnr.pt` reste sélectionné par PSNR, avec SSIM complémentaire. `latest.pt` est sauvegardé tous les 160 pas ou lors des autres jalons du profil. Les jalons 50 et 100 et la reprise complète sont vérifiés par le même script.
+
+Le test CPU à largeur réduite a vérifié l’égalité des poids initiaux, l’égalité des pertes communes au premier pas, la modification des deux générateurs et la reproduction exacte d’une mise à jour après rechargement d’un checkpoint V2. Sur un lot de tenseurs artificiels à largeur 64, la perte commune vaut 24,43 et les termes ajoutés valent 0,533 et 0,585. Sur cet exemple, les normes des gradients de contours valent environ 2,0 % et 3,0 % de celles de l’objectif de base dans les deux sens. Le contrôle sur des images UIEB sera produit par le notebook. Les 17 tests locaux passent, sans mesure de qualité UIEB pour la V2.
+
+La comparaison utilise les deux meilleurs générateurs A→B en mode évaluation, avec la même entrée et la même référence pour chaque identifiant. La V1 doit correspondre à l’empreinte du run officiel archivé. `src/aquavision/evaluation/reference_comparison.py` produit `scores.csv`, `paired_deltas.csv` et un résumé des moyennes et proportions de hausses, baisses et égalités. Les écarts sont V2 − V1, V1 − brute et V2 − brute sur le PSNR et le SSIM. La planche `validation.png` reprend les quatre identifiants habituels. `extremes-psnr_db.png` et `extremes-ssim.png` montrent les deux écarts V2 − V1 les plus faibles puis les deux plus forts, avec identifiant comme départage. Utiliser `revue_visuelle.csv` pour noter contours, textures, trames, halos et zones sombres.
+
+#### Exécuter sur Kaggle
+
+1. Publier les modifications dans GitHub via le panneau Contrôle de code source de VS Code et copier le SHA complet du nouveau commit. Importer le [notebook de V2](../../notebooks/02_cyclegan_reference_v2_kaggle.ipynb) dans un notebook Kaggle privé, activer GPU et Internet, et attacher le même export UIEB privé. Privilégier la Tesla T4 si elle est disponible pour rapprocher l’environnement de celui de V1.
+2. Cellule 1, renseigner `COMMIT` et `FROZEN` avec le chemin réel sous `/kaggle/input`. Garder `RUN = WORK / "runs/reference_v2/uieb-100-v2-01"` pour ce nouveau run et `SAUVEGARDE = None` au départ. Exécuter les cellules 1 à 4.
+3. Cellule 5, régler `LANCER_ESSAI = True` une fois. Vérifier les deux pas et les deux normes de contours. Cellule 6, régler `LANCER_LONG = True` et `REPRENDRE = False`. Si la session s’interrompt, conserver le même commit et le même nom de run. Après rattachement éventuel du dossier provenant du ZIP complet V2 via `SAUVEGARDE`, refaire 1 à 4 et relancer 6 avec `REPRENDRE = True`. Examiner tout verrou présent avant de reprendre.
+4. Après 32 000 pas, renseigner `V1_BEST` en cellule 1 avec le `best_psnr.pt` de la V1 officielle, extrait de son ZIP complet et accessible en privé. Exécuter 7 pour contrôler les quatre checkpoints et produire la comparaison. Exécuter 8 pour créer les deux ZIP. Télécharger le complet pour archivage privé dans Drive. Transmettre le léger et, si elle est remplie, la grille de revue. Le ZIP complet sert aussi à sauvegarder un run interrompu dont le dossier est encore accessible.
+
+Le changement expérimental porte sur les contours. Les effets sur le flou et les trames restent à mesurer. La V1 officielle, ses sorties et le test préliminaire restent archivés. Aucun entraînement Kaggle n’a été lancé ici.

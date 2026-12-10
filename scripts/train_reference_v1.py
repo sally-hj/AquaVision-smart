@@ -1,29 +1,29 @@
-"""CycleGAN officiel V1 sur le gel UIEB, avec comparaison sur validation."""
+"""CycleGAN officiel V1 ou V2 sur le gel UIEB, avec comparaison sur validation."""
 
 import argparse
-import csv
+from importlib.metadata import version
 import json
 import math
 from pathlib import Path
 import platform
-import random
 import subprocess
 import sys
-from importlib.metadata import version
+from tempfile import TemporaryDirectory
 
 import numpy as np
-from PIL import Image, ImageDraw
-from skimage.metrics import structural_similarity
 import torch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from aquavision.data.archives import sha256
-from aquavision.data.cyclegan import display_image, frozen_uieb, load_image
+from aquavision.data.cyclegan import display_image, epoch_paths, frozen_uieb, load_image
+from aquavision.evaluation.reference_comparison import compare_variants, rgb_scores, write_rows, write_sheet
 from aquavision.models.cyclegan import generator
 from aquavision.training.cyclegan import check_run_space, run_training, save_json
 from aquavision.training.reference_cyclegan import ReferenceTrainer, official_model
+
+V1_BEST_SHA256 = "18ee092e07863587a388968775534bf487ad2d1a0b467dc7d901d964fefb03e8"
 
 
 def state_at(path, identity, step=None):
@@ -49,6 +49,9 @@ def verify(trainer, run, identity):
         best["step"], best["validation_psnr_db"]
     ):
         raise ValueError("Meilleur checkpoint incohérent avec le résumé.")
+    if identity["variant"] == "V2-reference" and any(
+            any(key not in row or row[key] < 0 for key in ("edges_AB", "edges_BA")) for row in history):
+        raise ValueError("Historique V2 incomplet : pertes de contours absentes ou négatives.")
     hashes = {}
     for name, step in (("latest.pt", 32_000), ("best_psnr.pt", best["step"]),
                        ("epoch-050.pt", 16_000), ("epoch-100.pt", 32_000)):
@@ -87,6 +90,21 @@ def old_generator(path, manifest):
     return net.eval(), {"identity": identity, "step": state["step"], "sha256": sha256(path)}
 
 
+def official_v1_generator(path, trainer, identity):
+    digest = sha256(path)
+    if digest != V1_BEST_SHA256:
+        raise ValueError("Fournir le best_psnr.pt vérifié du run officiel uieb-100-01.")
+    v1_config = {key: value for key, value in identity["config"].items() if key != "edge_weight"}
+    expected = {**identity, "commit": "e05d5e11bf6d9455844d43c26d78f162a92da228",
+                "config": v1_config, "variant": "V1-reference", "run_id": "uieb-100-01",
+                "frozen_folder": "fige-4e198c6dfda3f7ec53fd65b9ff3f48045a1c0a19e55eab8b9d7ea31be273dca4"}
+    state = state_at(path, expected, 11_840)
+    weights = {key.removeprefix("G_A."): tensor
+               for key, tensor in state["trainer"]["networks"].items() if key.startswith("G_A.")}
+    trainer.validation_generator.load_state_dict(weights, strict=True)
+    return trainer.validation_generator.eval(), {"identity": expected, "step": state["step"], "sha256": digest}
+
+
 @torch.inference_mode()
 def compare(pairs, trainer, run, identity, old):
     # Métriques homogènes sur les pixels RGB 8 bits effectivement affichés.
@@ -113,27 +131,12 @@ def compare(pairs, trainer, run, identity, old):
             raise FloatingPointError(f"Sortie non finie : {identifier}")
         images["reference_V1"] = np.asarray(display_image(generated))
         for method, pixels in images.items():
-            mse = np.square(pixels.astype(np.float64) - target).mean()
-            scores.append({"id": identifier, "method": method,
-                           "psnr_db": 10 * math.log10(255 ** 2 / mse) if mse else math.inf,
-                           "ssim": float(structural_similarity(target, pixels, **config["ssim"]))})
+            scores.append({"id": identifier, "method": method, **rgb_scores(pixels, target, config["ssim"])})
         if len(samples) < 4:
             samples.append((identifier, {**images, "UIEB": target}))
-    with (destination / "scores.csv").open("w", newline="") as file:
-        writer = csv.DictWriter(file, fieldnames=list(scores[0]))
-        writer.writeheader()
-        writer.writerows(scores)
+    write_rows(destination / "scores.csv", scores)
     headers = list(samples[0][1])
-    sheet = Image.new("RGB", (128 * len(headers), 24 + 150 * len(samples)), "white")
-    draw = ImageDraw.Draw(sheet)
-    for col, name in enumerate(headers):
-        draw.text((128 * col + 3, 4), name, fill="black")
-    for idx, (identifier, images) in enumerate(samples):
-        y = idx * 150 + 24
-        for col, rgb in enumerate(images.values()):
-            sheet.paste(Image.fromarray(rgb), (128 * col, y))
-        draw.text((3, y + 130), identifier, fill="black")
-    sheet.save(destination / "validation.png")
+    write_sheet(destination / "validation.png", samples)
     means = {}
     for method in headers[:-1]:
         rows = [row for row in scores if row["method"] == method]
@@ -158,9 +161,19 @@ def main():
     parser.add_argument("--run", type=Path, required=True)
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--variant", choices=("V1", "V2"), default="V1")
     parser.add_argument("--old-best", type=Path)
+    parser.add_argument("--v1-best", type=Path)
     args = parser.parse_args()
     cfg = json.loads((ROOT / "configs/cyclegan_reference_v1.json").read_text())
+    if args.variant == "V2":
+        cfg["edge_weight"] = json.loads((ROOT / "configs/phase_02.json").read_text())["weights"]["edges"]
+        if cfg["edge_weight"] != 1 or args.old_best:
+            parser.error("V2 attend le coefficient de contours 1 et la V1 officielle comme comparaison.")
+        if args.stage == "compare" and not args.v1_best:
+            parser.error("Fournir --v1-best pour la comparaison appariée.")
+    if args.v1_best and (args.stage != "compare" or args.variant != "V2"):
+        parser.error("--v1-best est réservé à la comparaison V2, après entraînement.")
     if (cfg["epochs"], cfg["constant_epochs"], cfg["decay_epochs"],
         cfg["image_size"], cfg["batch_size"]) != (100, 50, 50, 128, 1):
         parser.error("Budget et dimensions incompatibles avec la V1 de référence.")
@@ -184,7 +197,7 @@ def main():
     device = torch.device("cuda:0" if args.stage == "train" else "cpu")
     run = args.run.resolve()
     identity = {"commit": commit, "upstream_commit": cfg["upstream_commit"], "config": cfg,
-                "mode": "smoke" if args.smoke else "full", "variant": "V1-reference",
+                "mode": "smoke" if args.smoke else "full", "variant": f"{args.variant}-reference",
                 "run_id": run.name, "frozen_folder": args.frozen.name,
                 "manifest_sha256": cfg["manifest_sha256"]}
     if args.stage != "train":
@@ -196,9 +209,29 @@ def main():
             save_json(run / "verified.json", {"best": best, "sha256": hashes})
             print(json.dumps({"best": best, "sha256": hashes}, indent=2))
         else:
-            best, _ = verify(trainer, run, identity)
+            best, hashes = verify(trainer, run, identity)
             print("Meilleur pas :", best["step"])
-            compare(domains["val"], trainer, run, identity, args.old_best)
+            if args.variant == "V1":
+                compare(domains["val"], trainer, run, identity, args.old_best)
+            else:
+                path = run / "best_psnr.pt"
+                trainer.restore(state_at(path, identity, best["step"])["trainer"])
+                v2 = trainer.validation_generator.eval()
+                v1, provenance = official_v1_generator(
+                    args.v1_best, ReferenceTrainer(cfg, device, args.upstream, run), identity)
+                destination = run / "comparaison-v1-v2"
+                if destination.exists():
+                    raise FileExistsError(destination)
+                with TemporaryDirectory(dir=run) as temporary:
+                    staged = Path(temporary) / "comparaison"
+                    staged.mkdir()
+                    compare_variants(
+                        domains["val"], {"V1": v1, "V2": v2}, staged,
+                        {"V1": provenance, "V2": {"identity": identity, "step": best["step"],
+                                                  "sha256": hashes["best_psnr.pt"]}},
+                        json.loads((ROOT / "configs/phase_03.json").read_text()),
+                    )
+                    staged.rename(destination)
         return
     run.parent.mkdir(parents=True, exist_ok=True)
     free = check_run_space(run.parent, cfg["min_free_bytes"])
@@ -226,6 +259,13 @@ def main():
                        **{name: version(name) for name in ("Pillow", "numpy", "scikit-image")}}
         print(json.dumps({"identity": identity, "environment": environment}, indent=2), flush=True)
         trainer = ReferenceTrainer(cfg, device, args.upstream, run)
+        if args.variant == "V2" and not args.resume:
+            paths = [items[0] for items in epoch_paths(domains, cfg["seed"], 0)]
+            batch = [load_image(path).unsqueeze(0).to(device) for path in paths]
+            audit = trainer.audit_contours(*batch)
+            audit["train_images"] = [path.name for path in paths]
+            save_json(run / "contours_audit.json", audit)
+            print(json.dumps(audit, indent=2), flush=True)
         result = run_training(trainer, domains, run, identity,
                               2 if args.smoke else 32_000, args.resume, environment)
         print(json.dumps(result, indent=2))
