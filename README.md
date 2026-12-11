@@ -17,3 +17,5 @@ L’implémentation CycleGAN de phase 2 a été rédigée avec l’assistance de
 La V1 de référence intègre les réseaux et l’optimisation du CycleGAN officiel. Le commit amont, la licence et la citation sont documentés dans [third_party/cyclegan](third_party/cyclegan/README.md). L’adaptation pour les partitions UIEB figées et la reprise a été réalisée avec l’assistance de Codex.
 
 La V2 officielle adapte le calcul de la perte des générateurs de ce même commit pour ajouter la constance des contours. L’adaptation, les vérifications et le notebook Kaggle ont été préparés avec l’assistance de Codex. [Guide de phase 2](docs/phases/phase_02.md)
+
+La V3 officielle réutilise la perte de couleur d’AquaVision avec cette même base CycleGAN. Le code de suivi, les contrôles CPU et le notebook Kaggle ont été préparés avec l’assistance de Codex. [Guide de phase 2](docs/phases/phase_02.md#préparer-v3-sur-la-même-base-officielle)

@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 import torch
 
-from aquavision.losses.cyclegan import edge_loss
+from aquavision.losses.cyclegan import color_loss, edge_loss
 
 
 def official_model(upstream, config):
@@ -26,8 +26,8 @@ def official_model(upstream, config):
     return module.CycleGANModel
 
 
-def with_contours(model_class, weight):
-    class ContourCycleGAN(model_class):
+def with_regularization(model_class, edge_weight, color_weight=None):
+    class RegularizedCycleGAN(model_class):
         def generator_objectives(self):
             # Adapté de CycleGANModel.backward_G au commit épinglé.
             # Copyright (c) 2017 Jun-Yan Zhu et Taesung Park, voir third_party/cyclegan/LICENSE.
@@ -45,12 +45,19 @@ def with_contours(model_class, weight):
             self.loss_edges_BA = edge_loss(self.real_B, self.fake_A)
             return base
 
+        def color_objectives(self):
+            self.loss_color_AB = color_loss(self.fake_B, self.real_B)
+            self.loss_color_BA = color_loss(self.fake_A, self.real_A)
+
         def backward_G(self):
             base = self.generator_objectives()
-            self.loss_G = base + weight * (self.loss_edges_AB + self.loss_edges_BA)
+            self.loss_G = base + edge_weight * (self.loss_edges_AB + self.loss_edges_BA)
+            if color_weight is not None:
+                self.color_objectives()
+                self.loss_G = self.loss_G + color_weight * (self.loss_color_AB + self.loss_color_BA)
             self.loss_G.backward()
 
-    return ContourCycleGAN
+    return RegularizedCycleGAN
 
 
 class ReferenceTrainer:
@@ -71,10 +78,12 @@ class ReferenceTrainer:
         )
         model_class = official_model(upstream, config)
         if "edge_weight" in config:
-            model_class = with_contours(model_class, config["edge_weight"])
+            model_class = with_regularization(model_class, config["edge_weight"], config.get("color_weight"))
         self.model = model_class(opt)
         if "edge_weight" in config:
             self.model.loss_names.extend(("edges_AB", "edges_BA"))
+        if "color_weight" in config:
+            self.model.loss_names.extend(("color_AB", "color_BA"))
         # Même initialisation officielle, avec choix explicite de l'appareil.
         # init_net() en amont sélectionne CUDA dès qu'il est disponible.
         networks = importlib.import_module("models.networks")
@@ -109,7 +118,7 @@ class ReferenceTrainer:
         ]).all().item():
             raise FloatingPointError("Perte ou gradient officiel absent ou non fini.")
 
-    def audit_contours(self, a, b):
+    def audit_regularizer(self, a, b, term):
         """Normes L2 réelles sur chaque générateur, sans mise à jour des poids."""
         self.net.train()
         model = self.model
@@ -117,22 +126,26 @@ class ReferenceTrainer:
         try:
             model.forward()
             base = model.generator_objectives()
-            weight = self.config["edge_weight"]
+            if term == "color":
+                base = base + self.config["edge_weight"] * (model.loss_edges_AB + model.loss_edges_BA)
+                model.color_objectives()
+            weight = self.config[f"{term}_weight"]
+            prefix = "edges" if term == "edge" else "color"
             result = {"weight": weight, "base_G": base.item(), "directions": {}}
-            for name, term, net in (("AB", model.loss_edges_AB, self.net["G_A"]),
-                                    ("BA", model.loss_edges_BA, self.net["G_B"])):
+            for name, net in (("AB", self.net["G_A"]), ("BA", self.net["G_B"])):
                 parameters = tuple(net.parameters())
-                weighted = term * weight
-                edge_grads = torch.autograd.grad(weighted, parameters, retain_graph=True)
+                loss = getattr(model, f"loss_{prefix}_{name}")
+                weighted = loss * weight
+                term_grads = torch.autograd.grad(weighted, parameters, retain_graph=True)
                 base_grads = torch.autograd.grad(base, parameters, retain_graph=True)
-                edge_norm = sum(g.detach().double().square().sum() for g in edge_grads).sqrt().item()
+                term_norm = sum(g.detach().double().square().sum() for g in term_grads).sqrt().item()
                 base_norm = sum(g.detach().double().square().sum() for g in base_grads).sqrt().item()
-                values = (term.item(), weighted.item(), edge_norm, base_norm)
-                if not all(math.isfinite(value) for value in (*values, result["base_G"])) or edge_norm <= 0:
-                    raise FloatingPointError(f"Gradient de contours invalide dans la direction {name} : {values}")
+                values = (loss.item(), weighted.item(), term_norm, base_norm)
+                if not all(math.isfinite(value) for value in (*values, result["base_G"])) or term_norm <= 0:
+                    raise FloatingPointError(f"Gradient {term} invalide dans la direction {name} : {values}")
                 result["directions"][name] = dict(zip(
-                    ("edge_loss", "weighted_loss", "edge_gradient_l2", "base_gradient_l2"), values))
-                result["directions"][name]["gradient_ratio"] = edge_norm / base_norm if base_norm else None
+                    (f"{term}_loss", "weighted_loss", f"{term}_gradient_l2", "base_gradient_l2"), values))
+                result["directions"][name]["gradient_ratio"] = term_norm / base_norm if base_norm else None
             return result
         finally:
             # Libérer le graphe de la mesure avant la première mise à jour.

@@ -1,6 +1,7 @@
-"""Comparaison appariée des deux générateurs officiels sur la validation UIEB."""
+"""Comparaison appariée des générateurs officiels sur la validation UIEB."""
 
 import csv
+from itertools import combinations
 import math
 from statistics import mean
 
@@ -51,7 +52,9 @@ def paired_summary(values, tolerance=1e-12):
 @torch.inference_mode()
 def compare_variants(pairs, generators, destination, provenance, config):
     scores, deltas, samples = [], [], {}
-    comparisons = (("V2", "V1"), ("V1", "brute"), ("V2", "brute"))
+    variants = tuple(generators)
+    comparisons = [(right, left) for left, right in combinations(variants, 2)]
+    comparisons.extend((variant, "brute") for variant in variants)
     metrics = ("psnr_db", "ssim")
     for identifier, path, reference in pairs:
         source = load_image(path)
@@ -86,8 +89,9 @@ def compare_variants(pairs, generators, destination, provenance, config):
     paired = {key: paired_summary([row[key] for row in deltas]) for key in deltas[0] if key != "id"}
 
     selections = {"validation": list(samples)[:4]}
+    previous, current = variants[-2:]
     for metric in metrics:
-        key = f"V2_minus_V1_{metric}"
+        key = f"{current}_minus_{previous}_{metric}"
         low = sorted(deltas, key=lambda row: (row[key], row["id"]))
         high = sorted(deltas, key=lambda row: (-row[key], row["id"]))
         selections[f"extremes-{metric}"] = [row["id"] for row in low[:2] + high[:2]]
@@ -96,7 +100,8 @@ def compare_variants(pairs, generators, destination, provenance, config):
         write_sheet(destination / f"{name}.png", [(identifier, samples[identifier]) for identifier in ids])
         for number, identifier in enumerate(ids, 1):
             review_rows.append({"planche": name, "ligne": number, "id": identifier,
-                                **dict.fromkeys(("contours", "textures", "trames", "halos", "zones_sombres"), "")})
+                                **dict.fromkeys(("contours", "textures", "trames", "halos", "zones_sombres",
+                                                 "couleurs"), "")})
     write_rows(destination / "revue_visuelle.csv", review_rows)
     save_json(destination / "summary.json", {
         "validation_pairs": len(pairs), "checkpoints": provenance,
