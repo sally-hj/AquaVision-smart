@@ -1,4 +1,4 @@
-"""CycleGAN officiel V1 ou V2 sur le gel UIEB, avec comparaison sur validation."""
+"""CycleGAN officiel V1, V2 ou V3 sur le gel UIEB et comparaison sur validation."""
 
 import argparse
 from importlib.metadata import version
@@ -23,7 +23,18 @@ from aquavision.models.cyclegan import generator
 from aquavision.training.cyclegan import check_run_space, run_training, save_json
 from aquavision.training.reference_cyclegan import ReferenceTrainer, official_model
 
-V1_BEST_SHA256 = "18ee092e07863587a388968775534bf487ad2d1a0b467dc7d901d964fefb03e8"
+OFFICIAL_BASELINES = {
+    "V1": {
+        "commit": "e05d5e11bf6d9455844d43c26d78f162a92da228",
+        "run_id": "uieb-100-01", "step": 11_840,
+        "sha256": "18ee092e07863587a388968775534bf487ad2d1a0b467dc7d901d964fefb03e8",
+    },
+    "V2": {
+        "commit": "32f419d4fd103575c3650a58675fe8e3844fcd6e",
+        "run_id": "uieb-100-v2-01", "step": 8320,
+        "sha256": "9a5a640196e8bd818977360ef872dee2a5b8b659f4dbc8c78d748e58a19208f4",
+    },
+}
 
 
 def state_at(path, identity, step=None):
@@ -49,9 +60,10 @@ def verify(trainer, run, identity):
         best["step"], best["validation_psnr_db"]
     ):
         raise ValueError("Meilleur checkpoint incohérent avec le résumé.")
-    if identity["variant"] == "V2-reference" and any(
-            any(key not in row or row[key] < 0 for key in ("edges_AB", "edges_BA")) for row in history):
-        raise ValueError("Historique V2 incomplet : pertes de contours absentes ou négatives.")
+    for setting, prefix in (("edge_weight", "edges"), ("color_weight", "color")):
+        if setting in identity["config"] and any(
+                row.get(f"{prefix}_{direction}", -1) < 0 for row in history for direction in ("AB", "BA")):
+            raise ValueError(f"Historique incomplet : pertes {prefix} absentes ou négatives.")
     hashes = {}
     for name, step in (("latest.pt", 32_000), ("best_psnr.pt", best["step"]),
                        ("epoch-050.pt", 16_000), ("epoch-100.pt", 32_000)):
@@ -90,15 +102,19 @@ def old_generator(path, manifest):
     return net.eval(), {"identity": identity, "step": state["step"], "sha256": sha256(path)}
 
 
-def official_v1_generator(path, trainer, identity):
+def official_baseline(path, trainer, identity, variant):
+    baseline = OFFICIAL_BASELINES[variant]
     digest = sha256(path)
-    if digest != V1_BEST_SHA256:
-        raise ValueError("Fournir le best_psnr.pt vérifié du run officiel uieb-100-01.")
-    v1_config = {key: value for key, value in identity["config"].items() if key != "edge_weight"}
-    expected = {**identity, "commit": "e05d5e11bf6d9455844d43c26d78f162a92da228",
-                "config": v1_config, "variant": "V1-reference", "run_id": "uieb-100-01",
+    if digest != baseline["sha256"]:
+        raise ValueError(f"Fournir le best_psnr.pt vérifié du run officiel {baseline['run_id']}.")
+    config = identity["config"].copy()
+    config.pop("color_weight", None)
+    if variant == "V1":
+        config.pop("edge_weight", None)
+    expected = {**identity, "commit": baseline["commit"], "config": config,
+                "variant": f"{variant}-reference", "run_id": baseline["run_id"],
                 "frozen_folder": "fige-4e198c6dfda3f7ec53fd65b9ff3f48045a1c0a19e55eab8b9d7ea31be273dca4"}
-    state = state_at(path, expected, 11_840)
+    state = state_at(path, expected, baseline["step"])
     weights = {key.removeprefix("G_A."): tensor
                for key, tensor in state["trainer"]["networks"].items() if key.startswith("G_A.")}
     trainer.validation_generator.load_state_dict(weights, strict=True)
@@ -161,19 +177,25 @@ def main():
     parser.add_argument("--run", type=Path, required=True)
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--resume", action="store_true")
-    parser.add_argument("--variant", choices=("V1", "V2"), default="V1")
+    parser.add_argument("--variant", choices=("V1", "V2", "V3"), default="V1")
     parser.add_argument("--old-best", type=Path)
     parser.add_argument("--v1-best", type=Path)
+    parser.add_argument("--v2-best", type=Path)
     args = parser.parse_args()
     cfg = json.loads((ROOT / "configs/cyclegan_reference_v1.json").read_text())
-    if args.variant == "V2":
-        cfg["edge_weight"] = json.loads((ROOT / "configs/phase_02.json").read_text())["weights"]["edges"]
+    if args.variant != "V1":
+        weights = json.loads((ROOT / "configs/phase_02.json").read_text())["weights"]
+        cfg["edge_weight"] = weights["edges"]
         if cfg["edge_weight"] != 1 or args.old_best:
-            parser.error("V2 attend le coefficient de contours 1 et la V1 officielle comme comparaison.")
-        if args.stage == "compare" and not args.v1_best:
-            parser.error("Fournir --v1-best pour la comparaison appariée.")
-    if args.v1_best and (args.stage != "compare" or args.variant != "V2"):
-        parser.error("--v1-best est réservé à la comparaison V2, après entraînement.")
+            parser.error("V2 et V3 attendent le coefficient de contours 1 et les variantes officielles.")
+        if args.variant == "V3":
+            cfg["color_weight"] = weights["color"]
+            if cfg["color_weight"] != 0.1:
+                parser.error("V3 attend le coefficient de couleur 0,1.")
+    baselines = {tag: path for tag, path in (("V1", args.v1_best), ("V2", args.v2_best)) if path is not None}
+    required = {"V1": set(), "V2": {"V1"}, "V3": {"V1", "V2"}}[args.variant]
+    if set(baselines) != (required if args.stage == "compare" else set()):
+        parser.error("Pour comparer V2, fournir --v1-best. Pour comparer V3, ajouter --v2-best.")
     if (cfg["epochs"], cfg["constant_epochs"], cfg["decay_epochs"],
         cfg["image_size"], cfg["batch_size"]) != (100, 50, 50, 128, 1):
         parser.error("Budget et dimensions incompatibles avec la V1 de référence.")
@@ -216,19 +238,21 @@ def main():
             else:
                 path = run / "best_psnr.pt"
                 trainer.restore(state_at(path, identity, best["step"])["trainer"])
-                v2 = trainer.validation_generator.eval()
-                v1, provenance = official_v1_generator(
-                    args.v1_best, ReferenceTrainer(cfg, device, args.upstream, run), identity)
-                destination = run / "comparaison-v1-v2"
+                generators, provenance = {}, {}
+                for tag, baseline in baselines.items():
+                    generators[tag], provenance[tag] = official_baseline(
+                        baseline, ReferenceTrainer(cfg, device, args.upstream, run), identity, tag)
+                generators[args.variant] = trainer.validation_generator.eval()
+                provenance[args.variant] = {"identity": identity, "step": best["step"],
+                                            "sha256": hashes["best_psnr.pt"]}
+                destination = run / ("comparaison-" + "-".join(tag.lower() for tag in generators))
                 if destination.exists():
                     raise FileExistsError(destination)
                 with TemporaryDirectory(dir=run) as temporary:
                     staged = Path(temporary) / "comparaison"
                     staged.mkdir()
                     compare_variants(
-                        domains["val"], {"V1": v1, "V2": v2}, staged,
-                        {"V1": provenance, "V2": {"identity": identity, "step": best["step"],
-                                                  "sha256": hashes["best_psnr.pt"]}},
+                        domains["val"], generators, staged, provenance,
                         json.loads((ROOT / "configs/phase_03.json").read_text()),
                     )
                     staged.rename(destination)
@@ -259,13 +283,17 @@ def main():
                        **{name: version(name) for name in ("Pillow", "numpy", "scikit-image")}}
         print(json.dumps({"identity": identity, "environment": environment}, indent=2), flush=True)
         trainer = ReferenceTrainer(cfg, device, args.upstream, run)
-        if args.variant == "V2" and not args.resume:
+        if args.variant != "V1" and not args.resume:
             paths = [items[0] for items in epoch_paths(domains, cfg["seed"], 0)]
             batch = [load_image(path).unsqueeze(0).to(device) for path in paths]
-            audit = trainer.audit_contours(*batch)
-            audit["train_images"] = [path.name for path in paths]
-            save_json(run / "contours_audit.json", audit)
-            print(json.dumps(audit, indent=2), flush=True)
+            audits = [("edge", "contours_audit.json")]
+            if args.variant == "V3":
+                audits.append(("color", "couleur_audit.json"))
+            for term, filename in audits:
+                audit = trainer.audit_regularizer(*batch, term)
+                audit["train_images"] = [path.name for path in paths]
+                save_json(run / filename, audit)
+                print(json.dumps(audit, indent=2), flush=True)
         result = run_training(trainer, domains, run, identity,
                               2 if args.smoke else 32_000, args.resume, environment)
         print(json.dumps(result, indent=2))

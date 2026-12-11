@@ -11,7 +11,7 @@ import torch
 
 from aquavision.training.cyclegan import run_training
 from aquavision.training.reference_cyclegan import ReferenceTrainer
-from aquavision.losses.cyclegan import edge_loss
+from aquavision.losses.cyclegan import color_loss, edge_loss
 from aquavision.evaluation.reference_comparison import compare_variants, paired_summary
 
 
@@ -75,7 +75,7 @@ class ReferenceTest(unittest.TestCase):
         a, b = [torch.rand(1, 3, 128, 128) * 2 - 1 for _ in range(2)]
         expected_ab = edge_loss(a, v1.net["G_A"](a)).item()
         expected_ba = edge_loss(b, v1.net["G_B"](b)).item()
-        audit = v2.audit_contours(a, b)
+        audit = v2.audit_regularizer(a, b, "edge")
         for direction, expected in (("AB", expected_ab), ("BA", expected_ba)):
             self.assertAlmostEqual(audit["directions"][direction]["edge_loss"], expected)
             self.assertGreater(audit["directions"][direction]["edge_gradient_l2"], 0)
@@ -101,6 +101,37 @@ class ReferenceTest(unittest.TestCase):
                 self.assertTrue(torch.equal(tensor, resumed.net.state_dict()[key]), key)
 
 
+    def test_v3_adds_only_color_to_v2(self):
+        torch.set_num_threads(1)
+        config = json.loads(Path("configs/cyclegan_reference_v1.json").read_text())
+        config.update(generator_width=4, discriminator_width=4, edge_weight=1)
+        upstream = Path(os.environ["AQUAVISION_UPSTREAM"])
+        device = torch.device("cpu")
+        root = Path("/tmp")
+        v2 = ReferenceTrainer(config, device, upstream, root)
+        v3 = ReferenceTrainer({**config, "color_weight": 0.1}, device, upstream, root)
+        for key, tensor in v2.net.state_dict().items():
+            self.assertTrue(torch.equal(tensor, v3.net.state_dict()[key]), key)
+        a, b = [torch.rand(1, 3, 128, 128) * 2 - 1 for _ in range(2)]
+        expected = (color_loss(v2.net["G_A"](a), b).item(), color_loss(v2.net["G_B"](b), a).item())
+        audit = v3.audit_regularizer(a, b, "color")
+        for direction, value in zip(("AB", "BA"), expected):
+            self.assertAlmostEqual(audit["directions"][direction]["color_loss"], value)
+            self.assertAlmostEqual(audit["directions"][direction]["weighted_loss"], 0.1 * value)
+            self.assertGreater(audit["directions"][direction]["color_gradient_l2"], 0)
+        self.assertFalse(v3.generators.state)
+        losses_v2, losses_v3 = v2.step(a, b), v3.step(a, b)
+        for key in losses_v2.keys() - {"G_total"}:
+            self.assertEqual(losses_v2[key], losses_v3[key], key)
+        self.assertAlmostEqual(losses_v3["G_total"], losses_v2["G_total"] + 0.1 * sum(expected), places=5)
+        with tempfile.TemporaryDirectory() as directory:
+            checkpoint = Path(directory) / "v3.pt"
+            torch.save(v3.state(), checkpoint)
+            continued = v3.step(a, b)
+            v3.restore(torch.load(checkpoint, weights_only=True))
+            self.assertEqual(continued, v3.step(a, b))
+
+
 class ReferenceComparisonTest(unittest.TestCase):
     def test_paired_comparison(self):
         self.assertEqual(paired_summary([0.8, -0.2, 0])["proportions"],
@@ -120,3 +151,9 @@ class ReferenceComparisonTest(unittest.TestCase):
                 self.assertEqual(summary["paired"][f"V1_minus_brute_{metric}"]["tied"], 4)
             self.assertEqual([len(ids) for ids in summary["figures"].values()], [4, 4, 4])
             self.assertTrue((root / "revue_visuelle.csv").is_file())
+            compare_variants(pairs, {"V1": torch.nn.Identity(), "V2": lambda x: x + 0.2,
+                                     "V3": torch.nn.Identity()}, root, {}, config)
+            summary = json.loads((root / "summary.json").read_text())
+            self.assertEqual(summary["paired"]["V3_minus_V2_ssim"]["degraded"], 4)
+            self.assertEqual(summary["paired"]["V3_minus_V1_ssim"]["tied"], 4)
+            self.assertEqual(summary["paired"]["V3_minus_brute_ssim"]["tied"], 4)
