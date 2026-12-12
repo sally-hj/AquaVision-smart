@@ -15,6 +15,10 @@ Sources prévues dans `report/` pour Overleaf, avec `main.tex`, `references.bib`
 
 Pour UIEB, présenter la série officielle à 100 époques comme l’ablation à budget commun, sur 150 paires déjà consultées pendant l’évaluation préliminaire de la série de 30 époques. Décrire la sélection des poids sur validation, les IC de PSNR par groupes, les comparaisons appariées et le seuil de voisinage fixé sur validation. Présenter la série préliminaire séparément et préciser que la durée, l’architecture et le calendrier diffèrent. Insérer les tableaux et PDF générés une fois validés. Discuter la graine unique, la nature des références UIEB et les artefacts observés. [Protocole de réévaluation](../docs/phases/phase_03.md#mode-demploi-du-profil-officiel-à-100-époques)
 
+Les résultats vérifiés et leur discussion figurent dans `sections/resultats_uieb.tex`. Cette section est à intégrer avec `\input{sections/resultats_uieb}`. Prendre les figures PNG et PDF du ZIP signé et conserver la distinction entre la qualité UIEB et l’utilité sur TrashCan. [Section UIEB](sections/resultats_uieb.tex)
+
+Pour TrashCan, décrire le gel par séquences, le pilote hors test comparant les tuiles et l’inférence native, la conservation des dimensions et des boîtes, les trois checkpoints fixés et le comparateur classique. Consigner les temps mesurés et les pics GPU après le pilote, la stratégie choisie et son motif visuel. Le rapport de phase 5 distinguera le transfert de domaine P1 et l’adaptation P2. [Guide de phase 4](../docs/phases/phase_04.md)
+
 ## Tableau de travail pour l'état de l'art
 
 | Famille et travail | Problème | Méthode | Données | Évaluation | Limites à examiner | Lien avec AquaVision |

@@ -1,0 +1,102 @@
+% À inclure depuis le manuscrit IEEE avec \input{sections/resultats_uieb}.
+\section{Réévaluation de la restauration sur UIEB}
+\label{sec:resultats-uieb}
+
+Nous avons réévalué les trois variantes CycleGAN officielles entraînées
+pendant 100 époques sur les mêmes 150 paires UIEB que lors de l'étude
+préliminaire. Le test avait donc déjà été consulté. Les checkpoints
+V1, V2 et V3 ont été sélectionnés par PSNR moyen sur la validation,
+aux époques 37, 26 et 25. La comparaison porte sur les images brutes,
+la balance des blancs gray world suivie de CLAHE et les trois
+générateurs A vers B. Les entrées, les sorties évaluées et les
+références ont une géométrie commune de $128 \times 128$ pixels en
+RGB 8 bits. Les références UIEB sont des améliorations sélectionnées.
+
+\begin{table}[t]
+\caption{Moyennes sur les 150 paires UIEB réévaluées.}
+\label{tab:uieb-moyennes}
+\centering
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrr}
+\hline
+Condition & PSNR (dB) & SSIM & UIQM & UCIQE \\
+\hline
+Brute & 17,735 & 0,7627 & 2,7754 & 0,3220 \\
+Classique & 16,329 & \textbf{0,8183} & 3,2798 & 0,3080 \\
+V1 & 18,750 & 0,6460 & 3,4277 & \textbf{0,3852} \\
+V2 & 19,028 & 0,7017 & 3,4259 & 0,3737 \\
+V3 & \textbf{19,222} & 0,7080 & \textbf{3,4703} & 0,3739 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\caption{Écarts appariés de PSNR (dB), IC à 95\,\% et part
+des images dont le PSNR augmente.}
+\label{tab:uieb-contrastes}
+\centering
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrr}
+\hline
+Contraste & $\Delta$ & IC 95\,\% & Hausse (\%) \\
+\hline
+Classique $-$ brute & $-1,407$ & $[-2,362\,;\,-0,533]$ & 39,3 \\
+V1 $-$ brute & $+1,015$ & $[0,116\,;\,1,792]$ & 65,3 \\
+V2 $-$ brute & $+1,293$ & $[0,370\,;\,2,119]$ & 67,3 \\
+V3 $-$ brute & $+1,487$ & $[0,558\,;\,2,315]$ & 72,0 \\
+V1 $-$ classique & $+2,422$ & $[1,792\,;\,3,067]$ & 74,0 \\
+V2 $-$ classique & $+2,699$ & $[2,076\,;\,3,320]$ & 76,7 \\
+V3 $-$ classique & $+2,894$ & $[2,303\,;\,3,526]$ & 77,3 \\
+V2 $-$ V1 & $+0,277$ & $[0,069\,;\,0,483]$ & 60,7 \\
+V3 $-$ V2 & $+0,195$ & $[0,037\,;\,0,367]$ & 67,3 \\
+\hline
+\end{tabular}
+\end{table}
+
+Le PSNR est la métrique principale. Les intervalles percentiles à
+95\,\% résultent de 2\,000 rééchantillonnages appariés par groupes
+figés, graine 42. Les mêmes tirages servent aux conditions comparées.
+Dans cette partition, les 150 images appartiennent à 150 groupes.
+Les écarts-types de PSNR sont respectivement 5,381, 3,105, 2,680,
+2,752 et 2,716 dB dans l'ordre du tableau~\ref{tab:uieb-moyennes}.
+
+V3 obtient le meilleur PSNR moyen et le meilleur SSIM parmi les
+générateurs. Le classique conserve le meilleur SSIM d'ensemble,
+avec un PSNR inférieur à la brute. V2 augmente le SSIM par rapport
+à V1 pour 130 images sur 150. V3 ajoute un gain de PSNR de
+0,195 dB sur V2 et un gain moyen de SSIM de 0,0064. Les écarts de
+PSNR appariés sont positifs sur ce test pour les deux incréments
+d'ablation. Sur validation, l'écart V3 moins V2 était de
+$-0,076$ dB. Les deux partitions donnent des résultats différents
+sur ce contraste. Les indices UIQM et UCIQE restent descriptifs,
+car ils peuvent augmenter sous l'effet du contraste ou de la
+saturation.
+
+Sur les planches, V2 préserve mieux les contours fins de la
+structure immergée sur \texttt{136\_img\_}. V3 réduit la dominante
+rouge du plongeur sur l'image \texttt{5830}, mais jaunit l'animal
+sur \texttt{374\_img\_}. Des trames dans l'eau, du lissage et des
+zones sombres subsistent. La brute \texttt{756\_img\_}, déjà très
+proche de sa référence, passe de 50,90 dB à 18,79 dB sous V3,
+avec un contour de raie plus flou. À l'inverse, sur
+\texttt{98\_img\_}, V2 passe de 17,13 à 23,82 dB alors que le SSIM
+diminue de 0,864 à 0,817. L'erreur pixel moyenne peut diminuer
+en même temps que la structure locale se dégrade.
+
+Le contrôle de voisins HOG utilise le seuil 0,320553, issu du
+premier centile des distances de validation. Il signale
+respectivement 1, 2, 2, 0 et 0 images sur 150 pour brute,
+classique, V1, V2 et V3. Les rapprochements montrent surtout des
+textures de récif similaires. La revue n'a pas confirmé de doublon
+visuel évident. Ce contrôle dépend du descripteur et du seuil.
+
+Face à la série de 30 époques, les trois modèles officiels
+gagnent respectivement 0,644, 1,317 et 1,328 dB sur les mêmes
+identifiants. Les deux séries diffèrent par l'architecture, la
+durée, le calendrier et la procédure d'optimisation, ce qui empêche
+d'isoler l'effet d'un seul changement. Les intervalles décrivent
+l'incertitude d'échantillonnage sur ce test déjà consulté. Ils ne
+couvrent pas la variabilité d'entraînement avec une seule graine,
+et les contrastes sont rapportés sans correction de multiplicité.
+Les gains UIEB ne permettent pas de déduire le rappel ou la mAP
+sur TrashCan. Cette utilité relève des expériences P1 et P2.

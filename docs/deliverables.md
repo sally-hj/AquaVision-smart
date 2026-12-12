@@ -39,3 +39,7 @@ Les aperçus et les données figées sont prévus sous `data/prepared/phase_01/`
 ## Réévaluation UIEB · série officielle
 
 Placer les trois meilleurs checkpoints et leurs journaux sous `runs/phase_02_reference/`. Les résultats prévus dans `results/phase_03/uieb-reference-100-01/test/` comprennent 900 PNG, 750 lignes de scores, les tableaux et écarts appariés, les IC bootstrap, les contrôles de voisins, les planches et des graphiques PNG et PDF pour le rapport. Sous `exports/`, conserver les ZIP léger et complet en privé. Le complet contient les images. L’ancienne évaluation sur le même test reste archivée et identifiée séparément. [Mode d’emploi Colab](phases/phase_03.md#mode-demploi-du-profil-officiel-à-100-époques)
+
+Le ZIP léger de la réévaluation a été vérifié. Le complet reste à conserver en privé pour la reproductibilité des PNG natifs. Le texte à intégrer au manuscrit est disponible dans [la section IEEE sur UIEB](../report/sections/resultats_uieb.tex). Les livrables TrashCan, dont images annotées, manifestes, README et contrôles de reprise, sont détaillés dans le [plan à valider](phases/phase_04.md).
+
+Le pilote TrashCan doit remettre le ZIP privé du rapport Kaggle, avec la sélection, les planches, les labels superposés, les ressources et la revue visuelle. Après décision, conserver les lots sur le Mac et utiliser des datasets Kaggle privés par méthode, avec le même plan. Une fois la couverture complète, garder le manifeste global, l’inventaire, la fiche de données, le YAML YOLO et les empreintes. [Guide de phase 4](phases/phase_04.md)
