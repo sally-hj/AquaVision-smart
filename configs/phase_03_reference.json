@@ -1,0 +1,39 @@
+{
+  "profile": "reference-100",
+  "prior_test_consulted": true,
+  "scope": "Réévaluation sur le même test UIEB après consultation antérieure",
+  "checkpoints": {
+    "V1": {
+      "run": "uieb-100-01",
+      "commit": "e05d5e11bf6d9455844d43c26d78f162a92da228",
+      "epoch": 37,
+      "step": 11840,
+      "sha256": "18ee092e07863587a388968775534bf487ad2d1a0b467dc7d901d964fefb03e8"
+    },
+    "V2": {
+      "run": "uieb-100-v2-01",
+      "commit": "32f419d4fd103575c3650a58675fe8e3844fcd6e",
+      "epoch": 26,
+      "step": 8320,
+      "sha256": "9a5a640196e8bd818977360ef872dee2a5b8b659f4dbc8c78d748e58a19208f4"
+    },
+    "V3": {
+      "run": "uieb-100-v3-01",
+      "commit": "3a808db9127f7a5e46ab88acfb2dcb2a0d84e68d",
+      "epoch": 25,
+      "step": 8000,
+      "sha256": "aa72670df80bdd5d9be4c10ff0d056303369bf153a6a33ac4b88d31d2bce42ea"
+    }
+  },
+  "comparisons": [
+    ["classic", "raw"],
+    ["V1", "raw"],
+    ["V2", "raw"],
+    ["V3", "raw"],
+    ["V2", "V1"],
+    ["V3", "V2"],
+    ["V1", "classic"],
+    ["V2", "classic"],
+    ["V3", "classic"]
+  ]
+}

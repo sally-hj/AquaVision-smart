@@ -23,7 +23,7 @@ from aquavision.evaluation.uieb import (
 )
 
 
-def verify_exports(folder):
+def verify_exports(folder, emit=True):
     execution = json.loads((folder / "execution.json").read_text())
     stats = json.loads((folder / "statistics.json").read_text())
     plan = json.loads((folder / "prepared.json").read_text())
@@ -46,7 +46,8 @@ def verify_exports(folder):
         raise ValueError("Scores incomplets ou méthodes désalignées.")
     if not (folder / "figures/representative.png").is_file():
         raise ValueError("Planche représentative absente.")
-    print(json.dumps({"execution": execution, "statistics": stats}, indent=2))
+    if emit:
+        print(json.dumps({"execution": execution, "statistics": stats}, indent=2))
 
 
 def main():
