@@ -17,16 +17,20 @@ import torch
 
 from aquavision.data.archives import sha256
 from aquavision.data.cyclegan import checked_path, display_image, frozen_uieb, load_image
+from aquavision.data.images import safe_path
 from aquavision.models.cyclegan import generator
-from .group_statistics import METHODS, aggregate
+from aquavision.training.cyclegan import atomic_write
+from .group_statistics import METRICS, METHODS, aggregate
 from .image_quality import classic_restore, score_image
+
+REFERENCE_LABELS = ("Originale", "Classique", "V1", "V2", "V3", "Référence")
 
 
 def write_json(path, data):
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False) + "\n")
 
 
-def test_pairs(root, digest):
+def test_rows(root, digest):
     manifest = root / "uieb_manifest.json"
     marker = json.loads((root / "FROZEN.json").read_text())
     if sha256(manifest) != digest or marker["manifest_sha256"][manifest.name] != digest:
@@ -36,8 +40,12 @@ def test_pairs(root, digest):
     ids = [row["id"] for row in selected]
     if len(ids) != 150 or len(set(ids)) != 150 or not all(re.fullmatch(r"[\w.-]+", i) for i in ids):
         raise ValueError("Identifiants UIEB de test incomplets, ambigus ou invalides.")
+    return selected
+
+
+def test_pairs(root, digest):
     return [(row, checked_path(root, row, "path"), checked_path(root, row, "reference"))
-            for row in selected]
+            for row in test_rows(root, digest)]
 
 
 def load_models(runs, frozen, config, training, device):
@@ -115,8 +123,9 @@ def nearest(descriptor, pool):
     return index, float(distances[index])
 
 
-def calibrate(frozen, digest, config, output):
-    domains = frozen_uieb(frozen, digest)
+def calibrate(frozen, digest, config, output, domains=None):
+    if domains is None:
+        domains = frozen_uieb(frozen, digest)
     paths = domains["A"] + domains["B"]
     pool = np.stack([feature(pixel_rgb(path), config) for path in paths])
     distances = [nearest(feature(pixel_rgb(path), config), pool)[1]
@@ -149,11 +158,11 @@ def write_csv(path, rows):
         writer.writerows(rows)
 
 
-def comparison_sheet(path, output, examples):
+def comparison_sheet(path, output, examples, labels=None):
     headers = (*METHODS, "reference")
     sheet = Image.new("RGB", (128 * len(headers), 24 + 148 * len(examples)), "white")
     draw = ImageDraw.Draw(sheet)
-    for column, header in enumerate(headers):
+    for column, header in enumerate(labels or headers):
         draw.text((128 * column + 4, 4), header, fill="black")
     for index, (identifier, note) in enumerate(examples):
         top = 24 + 148 * index
@@ -179,49 +188,96 @@ def draw_neighbors(path, output, frozen, neighbors):
     sheet.save(path)
 
 
-def evaluate(frozen, output, pairs, models, config, plan, pool, device):
+def evaluate_pair(output, row, raw, reference, models, config, plan, pool, device):
+    identifier = row["id"]
+    try:
+        tensor = load_image(raw)
+        target = pixel_rgb(reference)
+        images = restore_all(np.asarray(display_image(tensor)), tensor, models, config, device)
+    except (OSError, ValueError, FloatingPointError) as error:
+        raise ValueError(f"UIEB {identifier} : {error}") from error
+    manifest, scores, neighbors = [], [], []
+    calibration = plan["calibration"]
+    for method, rgb in {**images, "reference": target}.items():
+        relative = f"images/{method}/{identifier}.png"
+        atomic_write(output / relative, lambda path: Image.fromarray(rgb).save(path, format="PNG"))
+        checkpoint = plan["checkpoints"].get(method)
+        filename = checkpoint.get("filename", "best.pt") if checkpoint else None
+        entry = {"id": identifier, "group": row["group"], "method": method,
+                 "source": row["reference"] if method == "reference" else row["path"],
+                 "source_sha256": row["reference_sha256"] if method == "reference" else row["sha256"],
+                 "reference": row["reference"], "output": relative,
+                 "output_sha256": sha256(output / relative),
+                 "checkpoint": checkpoint["directory"] + "/" + filename if checkpoint else None,
+                 "checkpoint_step": checkpoint["step"] if checkpoint else None,
+                 "checkpoint_sha256": checkpoint["sha256"][filename] if checkpoint else None}
+        if "profile" in config:
+            entry.update(dataset="UIEB", partition="test", width=128, height=128,
+                         reference_sha256=row["reference_sha256"], profile=config["profile"])
+        manifest.append(entry)
+        if method == "reference":
+            continue
+        values = score_image(rgb, target, config)
+        issues = ["psnr=inf : sortie identique à la référence (MSE=0)"
+                  if metric == "psnr" and value == math.inf else f"{metric} : calcul non fini"
+                  for metric, value in values.items() if not math.isfinite(value)]
+        serializable = {key: value if math.isfinite(value) else str(value) for key, value in values.items()}
+        scores.append({"id": identifier, "group": row["group"], "method": method,
+                       **serializable, "non_finite_reason": "; ".join(issues)})
+        neighbor, distance = nearest(feature(rgb, config["neighbors"]), pool)
+        neighbors.append({"id": identifier, "method": method, "image": relative,
+                          "train_neighbor": calibration["train_paths"][neighbor], "distance": distance,
+                          "flagged": distance <= calibration["threshold"]})
+    return {"manifest": manifest, "scores": scores, "neighbors": neighbors}
+
+
+def read_pair_cache(path, output, row):
+    saved = json.loads(path.read_text())
+    identifier = row["id"]
+    for key, methods in (("manifest", {*METHODS, "reference"}),
+                         ("scores", set(METHODS)), ("neighbors", set(METHODS))):
+        items = saved[key]
+        if (len(items) != len(methods) or {item["method"] for item in items} != methods
+                or any(item["id"] != identifier for item in items)):
+            raise ValueError(f"Cache incomplet ou désaligné : {path}")
+    for entry in saved["manifest"]:
+        method = entry["method"]
+        if (entry["output"] != f"images/{method}/{identifier}.png"
+                or entry["group"] != row["group"]
+                or entry["source_sha256"] != row["reference_sha256" if method == "reference" else "sha256"]
+                or entry["reference_sha256"] != row["reference_sha256"]
+                or sha256(safe_path(output, entry["output"])) != entry["output_sha256"]):
+            raise ValueError(f"Sortie en cache incompatible ou modifiée : {entry['output']}")
+    return saved
+
+
+def evaluate(frozen, output, pairs, models, config, plan, pool, device, cache=None):
     started = perf_counter()
     for method in (*METHODS, "reference"):
-        (output / "images" / method).mkdir(parents=True)
+        (output / "images" / method).mkdir(parents=True, exist_ok=cache is not None)
+    if cache is not None:
+        cache.mkdir(exist_ok=True)
     scores, groups, score_rows, manifest, neighbors = {}, {}, [], [], []
-    neighbors_cfg, calibration = config["neighbors"], plan["calibration"]
-    train_paths = calibration["train_paths"]
+    calibration = plan["calibration"]
+    reused = 0
     for row, raw, reference in pairs:
         identifier = row["id"]
         groups[identifier] = row["group"]
-        try:
-            tensor = load_image(raw)
-            target = pixel_rgb(reference)
-            images = restore_all(np.asarray(display_image(tensor)), tensor, models, config, device)
-        except (OSError, ValueError, FloatingPointError) as error:
-            raise ValueError(f"UIEB {identifier} : {error}") from error
-        for method, rgb in {**images, "reference": target}.items():
-            relative = f"images/{method}/{identifier}.png"
-            Image.fromarray(rgb).save(output / relative)
-            checkpoint = plan["checkpoints"].get(method)
-            manifest.append({"id": identifier, "group": row["group"], "method": method,
-                             "source": row["reference"] if method == "reference" else row["path"],
-                             "source_sha256": row["reference_sha256"] if method == "reference" else row["sha256"],
-                             "reference": row["reference"], "output": relative,
-                             "output_sha256": sha256(output / relative),
-                             "checkpoint": checkpoint["directory"] + "/best.pt" if checkpoint else None,
-                             "checkpoint_step": checkpoint["step"] if checkpoint else None,
-                             "checkpoint_sha256": checkpoint["sha256"]["best.pt"] if checkpoint else None})
-            if method == "reference":
-                continue
-            values = score_image(rgb, target, config)
-            issues = ["psnr=inf : sortie identique à la référence (MSE=0)"
-                      if metric == "psnr" and value == math.inf else f"{metric} : calcul non fini"
-                      for metric, value in values.items() if not math.isfinite(value)]
-            scores[identifier, method] = values
-            score_rows.append({"id": identifier, "group": row["group"], "method": method,
-                               **values, "non_finite_reason": "; ".join(issues)})
-            neighbor, distance = nearest(feature(rgb, neighbors_cfg), pool)
-            neighbors.append({"id": identifier, "method": method, "image": relative,
-                              "train_neighbor": train_paths[neighbor], "distance": distance,
-                              "flagged": distance <= calibration["threshold"]})
+        marker = cache / f"{identifier}.json" if cache is not None else None
+        if marker is not None and marker.is_file():
+            items = read_pair_cache(marker, output, row)
+            reused += 1
+        else:
+            items = evaluate_pair(output, row, raw, reference, models, config, plan, pool, device)
+            if marker is not None:
+                atomic_write(marker, lambda path: write_json(path, items))
+        manifest.extend(items["manifest"])
+        score_rows.extend(items["scores"])
+        neighbors.extend(items["neighbors"])
+        for values in items["scores"]:
+            scores[identifier, values["method"]] = {metric: float(values[metric]) for metric in METRICS}
 
-    results = aggregate(scores, groups, config["bootstrap"])
+    results = aggregate(scores, groups, config["bootstrap"], config.get("comparisons"))
     results["neighbor_threshold"] = calibration["threshold"]
     results["neighbor_flags"] = {m: {"count": sum(r["flagged"] for r in neighbors if r["method"] == m),
                                      "rate": sum(r["flagged"] for r in neighbors if r["method"] == m) / len(groups)}
@@ -231,12 +287,15 @@ def evaluate(frozen, output, pairs, models, config, plan, pool, device):
     write_json(output / "output_manifest.json", manifest)
     write_json(output / "statistics.json", results)
     figures = output / "figures"
-    figures.mkdir()
+    figures.mkdir(exist_ok=cache is not None)
     visual = config["visual"]
+    labels = REFERENCE_LABELS if "profile" in config else None
     ids = sorted(groups)
     rng = np.random.default_rng(visual["seed"])
-    random_ids = rng.choice(ids, size=visual["random_examples"], replace=False)
-    comparison_sheet(figures / "representative.png", output, [(i, "tirage fixe") for i in random_ids])
+    random_ids = plan.get("representative_ids")
+    if random_ids is None:
+        random_ids = rng.choice(ids, size=visual["random_examples"], replace=False).tolist()
+    comparison_sheet(figures / "representative.png", output, [(i, "tirage fixe") for i in random_ids], labels)
     count = visual["extremes_per_direction_per_method"]
     extremes = {}
     for method in METHODS[1:]:
@@ -247,14 +306,18 @@ def evaluate(frozen, output, pairs, models, config, plan, pool, device):
         extremes[method] = {"degradations": low, "gains": high, "excluded_non_finite": len(deltas) - len(finite)}
         if low or high:
             comparison_sheet(figures / f"extremes-{method}.png", output,
-                             [(i, f"{method} | delta PSNR {d:+.2f} dB") for i, d in high + low])
+                             [(i, f"{method} | delta PSNR {d:+.2f} dB") for i, d in high + low], labels)
     flagged = sorted((r for r in neighbors if r["flagged"]),
                      key=lambda r: (r["distance"], r["id"], r["method"]))
     draw_neighbors(figures / "neighbors-flagged.png", output, frozen, flagged[:visual["neighbor_examples"]])
-    write_json(output / "figure_selection.json", {"representative_ids": random_ids.tolist(),
+    if cache is not None and not flagged:
+        closest = sorted(neighbors, key=lambda r: (r["distance"], r["id"], r["method"]))
+        draw_neighbors(figures / "neighbors-closest.png", output, frozen, closest[:visual["neighbor_examples"]])
+    write_json(output / "figure_selection.json", {"representative_ids": random_ids,
                                                   "extremes": extremes})
     write_json(output / "execution.json", {"runtime": environment(device),
                                            "seconds_evaluation_export": perf_counter() - started,
+                                           **({"pairs_reused": reused} if cache is not None else {}),
                                            "pairs": len(groups), "scores": len(score_rows),
                                            "images": len(manifest),
                                            "non_finite_rows": sum(bool(r["non_finite_reason"]) for r in score_rows)})

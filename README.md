@@ -19,3 +19,5 @@ La V1 de référence intègre les réseaux et l’optimisation du CycleGAN offic
 La V2 officielle adapte le calcul de la perte des générateurs de ce même commit pour ajouter la constance des contours. L’adaptation, les vérifications et le notebook Kaggle ont été préparés avec l’assistance de Codex. [Guide de phase 2](docs/phases/phase_02.md)
 
 La V3 officielle réutilise la perte de couleur d’AquaVision avec cette même base CycleGAN. Le code de suivi, les contrôles CPU et le notebook Kaggle ont été préparés avec l’assistance de Codex. [Guide de phase 2](docs/phases/phase_02.md#préparer-v3-sur-la-même-base-officielle)
+
+La réévaluation UIEB des poids officiels à 100 époques utilise un notebook Colab CPU distinct. Le code, les tests et la documentation ont été préparés avec l’assistance de Codex. Le profil reprend les métriques et les références déjà documentées. Le plan est approuvé par empreinte avant l’ouverture du test déjà consulté lors de la première série. [Mode d’emploi de phase 3](docs/phases/phase_03.md#mode-demploi-du-profil-officiel-à-100-époques)

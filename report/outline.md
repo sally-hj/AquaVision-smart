@@ -13,6 +13,8 @@ Sources prévues dans `report/` pour Overleaf, avec `main.tex`, `references.bib`
 9. **Conclusion, limites et perspectives** — Répondre à la question à partir des résultats observés et exposer les limites.
 10. **Contributions des membres et bibliographie** — Attribuer les tâches et citer les sources primaires via `references.bib`.
 
+Pour UIEB, présenter la série officielle à 100 époques comme l’ablation à budget commun, sur 150 paires déjà consultées pendant l’évaluation préliminaire de la série de 30 époques. Décrire la sélection des poids sur validation, les IC de PSNR par groupes, les comparaisons appariées et le seuil de voisinage fixé sur validation. Présenter la série préliminaire séparément et préciser que la durée, l’architecture et le calendrier diffèrent. Insérer les tableaux et PDF générés une fois validés. Discuter la graine unique, la nature des références UIEB et les artefacts observés. [Protocole de réévaluation](../docs/phases/phase_03.md#mode-demploi-du-profil-officiel-à-100-époques)
+
 ## Tableau de travail pour l'état de l'art
 
 | Famille et travail | Problème | Méthode | Données | Évaluation | Limites à examiner | Lien avec AquaVision |

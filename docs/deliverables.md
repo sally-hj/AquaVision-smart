@@ -35,3 +35,7 @@ UIEB est réservé à l'usage académique et la source interdit sa redistributio
 ## Préparations de phase 1
 
 Les aperçus et les données figées sont prévus sous `data/prepared/phase_01/` dans Drive. Les manifestes, les empreintes et les rapports partageables peuvent être copiés manuellement vers le dépôt. La [fiche de données](data_card.md) et le [guide Colab](phases/phase_01.md) indiquent quels fichiers récupérer.
+
+## Réévaluation UIEB · série officielle
+
+Placer les trois meilleurs checkpoints et leurs journaux sous `runs/phase_02_reference/`. Les résultats prévus dans `results/phase_03/uieb-reference-100-01/test/` comprennent 900 PNG, 750 lignes de scores, les tableaux et écarts appariés, les IC bootstrap, les contrôles de voisins, les planches et des graphiques PNG et PDF pour le rapport. Sous `exports/`, conserver les ZIP léger et complet en privé. Le complet contient les images. L’ancienne évaluation sur le même test reste archivée et identifiée séparément. [Mode d’emploi Colab](phases/phase_03.md#mode-demploi-du-profil-officiel-à-100-époques)

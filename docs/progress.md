@@ -76,3 +76,14 @@
 - V2 officielle `uieb-100-v2-01` terminée après reprise au pas 25 600. Le journal atteint 32 000 pas sans trou et respecte le calendrier V1. La cellule 7 rapporte le rechargement des quatre checkpoints V2. Le contrôle local des empreintes depuis les poids reste possible avec le ZIP complet V2. Le meilleur checkpoint, à l’époque 26, atteint 19,80 dB et 0,7261 en RGB 8 bits sur validation. V2 gagne 0,2553 dB et 0,0335 en SSIM face à V1, avec 87 hausses de SSIM sur 100. Les trames et plusieurs zones sombres persistent dans les planches. [Bilan Kaggle V2](phases/phase_02.md#bilan-kaggle-de-la-v2-officielle)
 
 - V3 officielle préparée avec la même base et le coefficient de couleur 0,1. Nouveau notebook Kaggle, audit des gradients colorimétriques et comparaison V1/V2/V3 sur validation. Les 18 tests locaux passent. Exécution GPU en attente. [Préparation V3](phases/phase_02.md#préparer-v3-sur-la-même-base-officielle)
+
+### Clôture de la phase 2 pour la série officielle
+
+- V3 terminée sur Kaggle après reprise au pas 15 840. Le journal confirme 32 000 pas, 100 validations et le calendrier commun. La cellule 7 a rechargé les quatre checkpoints V3 et ses empreintes concordent avec le ZIP léger. Les quatre poids V2 ont aussi été contrôlés localement. Les octets des poids V3 seront revérifiés depuis le ZIP complet au démarrage de la réévaluation.
+- Meilleurs checkpoints sélectionnés sur validation pour V1, V2, V3 aux pas 11 840, 8 320 et 8 000. Sur les mêmes 100 paires, V3 donne 19,7252 dB et 0,7266 en RGB 8 bits. Face à V2, écart de −0,0764 dB et +0,00051 de SSIM. Les gains de teinte sont locaux et les artefacts persistent. [Bilan de la série officielle](phases/phase_02.md#bilan-v3-et-clôture-de-la-série-officielle)
+- **Phase 2 clôturée le 12 décembre 2026.** La réévaluation des variantes officielles attend l’accord de l’utilisateur. Le résultat préliminaire sur le test est conservé, sans nouvelle ouverture du test ni expérience lancée. [Proposition de phase 3](phases/phase_03.md#proposition-de-réévaluation-de-la-série-officielle)
+
+### Phase 3 · Réévaluation de la série officielle
+
+- Implémentation autorisée. Le nouveau notebook Colab CPU contrôle les poids V1/V2/V3 sélectionnés sur validation et prépare un plan avant accès aux images du test. Les archives de la série de 30 époques restent conservées.
+- 21 tests locaux réussis et rechargement CPU du vrai meilleur checkpoint V2 effectué. Le parcours artificiel de bout en bout a vérifié les 900 PNG, les 750 lignes de scores et les deux ZIP. Préparation réelle du plan dans Colab et validation explicite de son SHA attendues. Aucune réévaluation réelle et aucun entraînement lancé. [Mode d’emploi de la réévaluation](phases/phase_03.md#mode-demploi-du-profil-officiel-à-100-époques)

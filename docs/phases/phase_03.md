@@ -73,3 +73,88 @@ Le run Colab exporte 150 paires, 750 scores et 900 PNG, avec zéro ligne non fin
 | V3 | 17,894 | [17,480 ; 18,307] | +0,159 [−0,721 ; +0,958] | 0,603 | 3,279 | 0,399 |
 
 Les trois IC appariés CycleGAN incluent zéro. Le classique réduit le PSNR moyen et présente le SSIM moyen le plus élevé. Les mesures sans référence ne suffisent pas à juger le naturel des couleurs ou des textures. Pour `756_img_`, la sélection exportée indique −31,55 dB en V1 et environ −30,5 à −31,3 dB dans les autres conditions traitées. Le calcul des scores absolus nécessite `scores.csv` et les PNG natifs brute, V1 et référence. Conserver cette évaluation avec sa provenance. Toute future adaptation doit se faire sur train/validation et toute nouvelle mesure sur le même test doit être signalée comme postérieure à sa consultation.
+
+## Proposition de réévaluation de la série officielle
+
+Les consignes générales et la Fiche 09 demandent des comparaisons à budget égal, des partitions figées, un IC bootstrap à 95 % pour la métrique principale, une recherche des plus proches voisins du train dans un espace de caractéristiques, des réussites, des échecs et une analyse des artefacts. Pour AquaVision, la fiche demande les trois variantes à 128 px, gray world + CLAHE, PSNR et SSIM sur UIEB, et UIQM/UCIQE à interpréter avec prudence. Cette proposition traite la restauration UIEB. L’utilité sur TrashCan se mesurera séparément avec les protocoles applicatifs de la fiche. [Consignes générales et Fiche 09](../source/Fiches_Projets_IA_pages_01-02_12-13.txt)
+
+1. Préserver les poids de la série préliminaire de 30 époques et les artefacts de son évaluation, exécutée au commit `212109bfb0f90b4f25f073f69ec5c4ec7c5ae0ba`. Garder le plan, les scores, les intervalles, les figures et les empreintes. Réserver un dossier de sortie et un profil distincts à la série officielle de 100 époques. Inscrire dans le plan et le rapport « réévaluation sur le même test UIEB après consultation antérieure ». Les nouveaux poids ont été choisis sur validation.
+2. Une fois le plan approuvé, adapter le chargeur d’évaluation à l’architecture officielle au commit `2a7afba2895d52556dd5dfe07e8555ef657ced6f`. Garder le chargement de l’ancien profil. Le script actuel attend l’architecture AquaVision et les journaux de 9 600 pas. Avant d’ouvrir le test, vérifier les poids réels du tableau, leurs identités, le gel, le maximum de PSNR dans chaque journal et le chargement strict de G_AB. Vérifier le décodage et la géométrie sur validation. Fixer les dépendances, le plan et leurs empreintes.
+3. Reprendre les mêmes 150 paires et groupes figés, la géométrie RGB bicubique 128 × 128, le comparateur gray world + CLAHE et les conventions de métriques archivées. Produire brute, classique, V1, V2, V3 et référence. Rapporter PSNR principal, SSIM, UIQM et UCIQE. Utiliser 2 000 rééchantillonnages conjoints par groupe, graine 42, pour les IC 95 % de PSNR, en incluant les écarts traités − brute et les contrastes d’ablation V2 − V1 et V3 − V2.
+4. Fixer la calibration HOG et les règles de figures avant la réévaluation. Revenir à la galerie des images réellement utilisées dans le train et au seuil défini par validation. Rapporter les distances, taux de signalement, planche des voisins, exemples représentatifs et extrêmes, avec lecture de la couleur, du flou, des trames, des contours et des zones sombres. Laisser tous les cas dans les calculs. Sauvegarder plan, configuration, CSV, statistiques, figures, manifeste et PNG dans le nouveau dossier. Déclarer la limite d’une seule graine générative et l’exposition antérieure au test.
+5. Présenter la comparaison V1/V2/V3 de la série officielle à budget commun comme l’ablation principale. Le résultat initial reste une référence historique. Les écarts entre séries mêlent la durée, l’architecture et le calendrier d’apprentissage. Utiliser le test uniquement pour rapporter les résultats de la réévaluation.
+
+| Modèle officiel | Époque | Pas | SHA-256 de `best_psnr.pt` |
+| --- | ---: | ---: | --- |
+| V1 `uieb-100-01` | 37 | 11 840 | `18ee092e07863587a388968775534bf487ad2d1a0b467dc7d901d964fefb03e8` |
+| V2 `uieb-100-v2-01` | 26 | 8 320 | `9a5a640196e8bd818977360ef872dee2a5b8b659f4dbc8c78d748e58a19208f4` |
+| V3 `uieb-100-v3-01` | 25 | 8 000 | `aa72670df80bdd5d9be4c10ff0d056303369bf153a6a33ac4b88d31d2bce42ea` |
+
+Proposition consignée le 12 décembre 2026. L’adaptation et la réévaluation attendent l’accord de l’utilisateur.
+
+## Mode d’emploi du profil officiel à 100 époques
+
+Implémentation autorisée. Le [notebook Colab CPU](../../notebooks/03_evaluation_uieb_reference.ipynb) prépare le nouveau profil `reference-100`. La cellule d’évaluation est désactivée par défaut et attend l’approbation du plan par SHA-256. Le profil et les résultats historiques de la série de 30 époques restent archivés. La réévaluation utilise les mêmes 150 paires après consultation antérieure du test.
+
+| Fichier | Rôle |
+| --- | --- |
+| `configs/phase_03_reference.json` | Fige les trois poids, leurs pas, leurs empreintes et les contrastes de la série officielle. Les réglages de géométrie, de métriques et de bootstrap viennent de `phase_03.json`. |
+| `src/aquavision/evaluation/reference_models.py` | Vérifie les fichiers de provenance, les 32 000 pas, le meilleur PSNR, le SHA-256 et la compatibilité des poids. Instancie seulement le générateur officiel G_A, dans le sens A→B, sur CPU et en mode évaluation. |
+| `scripts/reevaluate_uieb_reference.py` | Sépare préparation, test autorisé, vérification et archivage. Associe les résultats partiels à l’empreinte du plan. |
+| `src/aquavision/evaluation/uieb.py` | Réutilise le décodage, le classique, les métriques et HOG. En mode reprise, valide les PNG déjà écrits avant de réutiliser les mesures d’une paire. |
+| `src/aquavision/evaluation/group_statistics.py` | Applique les mêmes tirages de groupes aux conditions et à leurs écarts. Ajoute au nouveau profil l’écart-type et les taux par image. |
+| `src/aquavision/evaluation/uieb_report.py` | Export des tableaux, écarts par image, planches d’ablation, grille de revue et graphiques PNG et PDF. |
+| `requirements/phase_03_reference.txt` | Ajoute Matplotlib aux dépendances historiques. |
+| `tests/test_phase_03_reference.py` | Vérifie les comparaisons, le verrou d’autorisation, les graphiques et la reprise sur données artificielles. |
+
+Les cinq méthodes reçoivent la même brute redimensionnée, et les comparaisons avec référence utilisent la même version redimensionnée de sa référence UIEB. Par exemple, pour une paire, la brute fournit les entrées du classique et des trois générateurs. Les six PNG sont conservés, puis on obtient cinq lignes dans `scores.csv`, chacune portant le même identifiant et le même groupe. Le plan sélectionne les six identifiants représentatifs avant ouverture des images de test. La configuration fixe aussi les règles des planches extrêmes, qui sont remplies après les mesures.
+
+- **PSNR** mesure l’erreur pixel par pixel face à la référence. Un PSNR plus élevé correspond à une erreur quadratique plus faible. **SSIM** compare luminance, contraste et structure locale, toujours face à la référence.
+- **UIQM** et **UCIQE** décrivent chacune des propriétés des seules sorties. UIQM combine couleur, netteté et contraste. UCIQE combine dispersion chromatique, contraste de luminance et saturation. Un score plus élevé peut correspondre à une augmentation indésirable de saturation ou de contraste.
+- **Écarts et incertitude.** Rapporter la moyenne et l’écart-type d’échantillon, sur les images, puis les IC percentiles à 95 % du PSNR après 2 000 tirages de groupes entiers avec la graine 42. Utiliser les mêmes tirages pour toutes les conditions et les contrastes. Les pourcentages décrivent la hausse, la baisse et l’égalité numérique à `1e-12` près, avec une catégorie indéfinie. Une égalité de pixels produit un PSNR infini et reste dans le CSV. Les résumés non finis restent indisponibles, et les graphiques signalent le nombre de valeurs hors distribution finie.
+- **Contrôle visuel.** Les planches combinent six exemples fixes, les gains et dégradations extrêmes face à la brute, les contrastes V2 − V1 et V3 − V2 et les voisins du train. La grille à remplir documente contours, perte de détails, flou, trames, halos, teintes et zones sombres. Une proximité HOG est un signal à examiner visuellement. Les exemples signalés restent dans les calculs.
+
+### Placer les entrées dans Drive
+
+Sous `Mon Drive/AquaVision-smart/`, conserver le dossier de phase 1 `data/prepared/phase_01/fige-4e198c6dfda3f7ec53fd65b9ff3f48045a1c0a19e55eab8b9d7ea31be273dca4/` avec `FROZEN.json`, `uieb_manifest.json` et les images UIEB aux chemins du manifeste.
+
+| Dossier sous `runs/phase_02_reference/` | Fichiers à déposer |
+| --- | --- |
+| `uieb-100-01/` | `best_psnr.pt`, `history.json`, `summary.json`, `verified.json` |
+| `uieb-100-v2-01/` | `best_psnr.pt`, `history.json`, `summary.json`, `verified.json` |
+| `uieb-100-v3-01/` | `best_psnr.pt`, `history.json`, `summary.json`, `verified.json` |
+
+Extraire les poids des ZIP complets privés. Prendre les journaux dans le ZIP du même run. Les autres checkpoints servent à l’archivage des entraînements. Garder dossiers et poids privés, en dehors de Git.
+
+### Publier puis exécuter sur Colab
+
+```bash
+cd ~/MyProjects/AquaVision-smart
+git add -- README.md docs/deliverables.md docs/protocol.md docs/progress.md \
+  docs/phases/phase_02.md docs/phases/phase_03.md report/outline.md \
+  configs/phase_03_reference.json requirements/phase_03_reference.txt \
+  notebooks/03_evaluation_uieb_reference.ipynb scripts/evaluate_uieb.py \
+  scripts/reevaluate_uieb_reference.py src/aquavision/evaluation/group_statistics.py \
+  src/aquavision/evaluation/uieb.py src/aquavision/evaluation/reference_models.py \
+  src/aquavision/evaluation/uieb_report.py tests/test_phase_03_reference.py
+git diff --cached --check &&
+  git commit -m "Préparer la réévaluation UIEB des modèles officiels" &&
+  git push -u origin HEAD &&
+  git rev-parse HEAD
+```
+
+1. Importer le nouveau notebook dans Colab privé avec un runtime CPU. Cellule 1, renseigner `COMMIT`, puis vérifier `FROZEN`, `RUNS` et `OUTPUT`. La sortie par défaut est `results/phase_03/uieb-reference-100-01/`.
+2. Exécuter les cellules **2 à 5** pour installer, contrôler les versions, monter Drive et lancer les tests artificiels.
+3. Exécuter la cellule **6**. Vérifier les trois époques et les empreintes, le seuil HOG, les identifiants prédéfinis et la mesure CPU sur trois paires de validation. Pour un contrôle avant accord, transmettre `prepared.json`, `prepared.sha256` et `configuration.json`.
+4. Après approbation du plan, saisir son SHA dans `SHA_PLAN_APPROUVE` et mettre `EXECUTER_TEST = True` en cellule **7**. Après une interruption, conserver le même commit, dossier, versions et SHA. Rejouer 1 à 4 puis 7. Chaque paire achevée est réutilisée après vérification de ses six PNG. Si `test/.running` subsiste, confirmer l’arrêt du processus avant de retirer ce répertoire vide.
+5. Exécuter **8**, puis **9**. Les résultats sont dans `test/` et les deux ZIP dans `exports/`, sous le dossier de sortie. Transmettre en privé `uieb-reference-100-01-leger.zip`, qui contient les tableaux, la provenance, les figures et `COMPLETE.json`. Conserver le ZIP complet privé pour les 900 PNG. Si la grille visuelle est annotée, transmettre une copie à part pour préserver les empreintes de l’export.
+
+### Vérifications locales et éléments pour le rapport IEEE
+
+Le nouveau chargeur a vérifié et rechargé le vrai checkpoint V2 au pas et à l’empreinte attendus, puis produit des sorties finies de forme 128 × 128 sur CPU avec une entrée artificielle. Huit inférences ont pris en moyenne environ 35 ms par image sur le Mac, hors lecture, mesures et sauvegarde. La cellule 6 mesure les trois générateurs dans l’environnement Colab. Les 21 tests locaux passent et couvrent notamment métriques, compatibilité historique, statistiques, interruption, corruption d’un PNG et production des graphiques. Un essai séparé de bout en bout avec 150 paires et trois modèles artificiels a vérifié 900 PNG, 750 lignes et les deux ZIP. L’exécution réelle sur les 150 paires UIEB reste en attente d’approbation.
+
+Dans le rapport, décrire la géométrie commune, l’ablation V2 − V1 et V3 − V2 et les contrôles HOG. Présenter le PSNR avec son IC et les écarts appariés, la graine unique, la nature des références UIEB et la consultation antérieure du test. Utiliser les PDF vectoriels pour les graphiques et légender les planches avec les règles de sélection.
+
+1. Pourquoi le bootstrap tire-t-il des groupes entiers ?
+2. Pourquoi un meilleur UIQM peut-il accompagner un halo plus visible ?
+3. Que prouve l’empreinte approuvée avant ouverture du test ?
