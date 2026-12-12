@@ -158,3 +158,47 @@ Dans le rapport, décrire la géométrie commune, l’ablation V2 − V1 et V3 �
 1. Pourquoi le bootstrap tire-t-il des groupes entiers ?
 2. Pourquoi un meilleur UIQM peut-il accompagner un halo plus visible ?
 3. Que prouve l’empreinte approuvée avant ouverture du test ?
+
+## Résultats de la réévaluation officielle et clôture
+
+Le run `uieb-reference-100-01` a terminé sur Colab CPU au commit `b3e78d6650a4c4532d62e1b2c3088a590488517b`. L’inférence et l’export ont pris 267,3 s selon `execution.json`. Le ZIP léger comporte 27 entrées dont 26 artefacts vérifiés par SHA-256 contre `COMPLETE.json`. Le plan et la configuration sont identiques à ceux approuvés. Les empreintes des trois poids archivés V1, V2 et V3 ont aussi été recalculées localement.
+
+Le manifeste de sortie contient exactement les 150 identifiants du test figé et six entrées par identifiant. Les groupes, sources, références, dimensions et checkpoints correspondent au plan et au manifeste UIEB. Les 750 lignes de scores contiennent une ligne finie par couple image–méthode. Les quatre métriques ont été recalculées sur les 150 comparaisons affichées dans les planches, répétitions comprises. La cellule 8 a vérifié les empreintes des 900 fichiers natifs dans Drive. Les PNG natifs individuels ne figurent pas dans le ZIP léger.
+
+### Scores et écarts appariés
+
+| Condition | PSNR moyen ± é.-t. (dB) | IC 95 % PSNR (dB) | SSIM moyen ± é.-t. | UIQM moyen ± é.-t. | UCIQE moyen ± é.-t. |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Brute | 17,735 ± 5,381 | 16,951 à 18,658 | 0,7627 ± 0,1393 | 2,7754 ± 0,6948 | 0,3220 ± 0,0778 |
+| Gray world + CLAHE | 16,329 ± 3,105 | 15,843 à 16,811 | **0,8183** ± 0,0765 | 3,2798 ± 0,3557 | 0,3080 ± 0,0686 |
+| V1 officielle | 18,750 ± 2,680 | 18,340 à 19,189 | 0,6460 ± 0,1267 | 3,4277 ± 0,1633 | **0,3852** ± 0,0326 |
+| V2 officielle | 19,028 ± 2,752 | 18,595 à 19,486 | 0,7017 ± 0,0829 | 3,4259 ± 0,1738 | 0,3737 ± 0,0279 |
+| V3 officielle | **19,222** ± 2,716 | 18,785 à 19,674 | 0,7080 ± 0,0808 | **3,4703** ± 0,1408 | 0,3739 ± 0,0282 |
+
+Les cellules du tableau suivant donnent l’écart moyen et la part des images en hausse et en baisse entre parenthèses. Le PSNR inclut l’IC 95 % de l’écart. Il n’y a aucune égalité ni valeur indéfinie dans ces contrastes. Pour UIQM et UCIQE, une hausse indique un changement numérique de l’indice.
+
+| Contraste | Δ PSNR dB (↑ % / ↓ %) et IC 95 % | Δ SSIM (↑ % / ↓ %) | Δ UIQM (↑ % / ↓ %) | Δ UCIQE (↑ % / ↓ %) |
+| --- | --- | --- | --- | --- |
+| Classique − brute | −1,4066 (39,3 / 60,7), −2,362 à −0,533 | +0,0557 (65,3 / 34,7) | +0,5044 (90,0 / 10,0) | −0,0140 (40,7 / 59,3) |
+| V1 − brute | +1,0151 (65,3 / 34,7), 0,116 à 1,792 | −0,1166 (24,0 / 76,0) | +0,6523 (93,3 / 6,7) | +0,0633 (75,3 / 24,7) |
+| V2 − brute | +1,2925 (67,3 / 32,7), 0,370 à 2,119 | −0,0610 (31,3 / 68,7) | +0,6504 (96,0 / 4,0) | +0,0517 (72,0 / 28,0) |
+| V3 − brute | +1,4870 (72,0 / 28,0), 0,558 à 2,315 | −0,0546 (35,3 / 64,7) | +0,6949 (93,3 / 6,7) | +0,0520 (72,0 / 28,0) |
+| V1 − classique | +2,4217 (74,0 / 26,0), 1,792 à 3,067 | −0,1723 (3,3 / 96,7) | +0,1479 (64,0 / 36,0) | +0,0772 (88,7 / 11,3) |
+| V2 − classique | +2,6991 (76,7 / 23,3), 2,076 à 3,320 | −0,1167 (7,3 / 92,7) | +0,1460 (68,0 / 32,0) | +0,0657 (84,7 / 15,3) |
+| V3 − classique | +2,8936 (77,3 / 22,7), 2,303 à 3,526 | −0,1103 (8,0 / 92,0) | +0,1905 (69,3 / 30,7) | +0,0659 (87,3 / 12,7) |
+| V2 − V1 | +0,2774 (60,7 / 39,3), 0,069 à 0,483 | +0,0556 (86,7 / 13,3) | −0,0018 (53,3 / 46,7) | −0,0116 (24,0 / 76,0) |
+| V3 − V2 | +0,1945 (67,3 / 32,7), 0,037 à 0,367 | +0,0064 (58,7 / 41,3) | +0,0444 (70,7 / 29,3) | +0,0002 (50,7 / 49,3) |
+
+Le recalcul indépendant utilise les mêmes 2 000 tirages à la graine 42 sur les 150 groupes du test, chacun représenté par une image. Les intervalles portent sur les écarts appariés observés sur ce test, avec une graine par générateur et sans correction de comparaisons multiples. L’intervalle de V3 − V2 exclut zéro sur le PSNR, avec un effet de taille modeste et des régressions individuelles. Sur validation, l’écart V3 − V2 était de −0,076 dB et le SSIM moyen était presque identique. Les deux partitions donnent des résultats différents sur ce contraste. Les indices UIQM et UCIQE n’évaluent directement ni la fidélité d’une teinte ni la détectabilité d’un déchet.
+
+Les 750 couples image–méthode coïncident avec la première évaluation, et les scores individuels de la brute et du classique sont identiques. Par rapport aux modèles de 30 époques, les modèles officiels gagnent en moyenne 0,644, 1,317 et 1,328 dB pour V1/V2/V3, et 0,0286, 0,1297 et 0,1051 de SSIM. UIQM augmente de 0,186, 0,126 et 0,191 et UCIQE diminue de 0,0027, 0,0085 et 0,0248. Architecture, durée, calendrier et procédure d’optimisation ont changé entre les deux séries. Ces écarts historiques décrivent l’ensemble de ces changements.
+
+### Lecture des planches
+
+- Sur `136_img_`, V2 conserve mieux les contours fins de la structure que V1 et atténue une partie de sa texture artificielle. Des reflets artificiels persistent. Sur `906_img_`, V2 réduit la dominante verte et retrouve des tons proches de la référence, mais adoucit les détails du visage.
+- Sur `5830`, V3 améliore le PSNR et le SSIM face à V2 et réduit la teinte rouge du plongeur. Sur `374_img_`, elle produit une dominante jaune sur l’animal et perd 2,48 dB face à V2. Sur `614_img_`, les poissons sont plus proches de la référence avec V3 et une ombre marquée reste visible sous eux.
+- Sur `98_img_` et `15003`, une trame apparaît dans les zones lisses des sorties CycleGAN et les détails se fondent. Sur `203_img_`, la brute est déjà proche de sa référence et le plongeur devient plus sombre, bruité ou entouré d’un halo. Sur `756_img_`, la brute vaut 50,90 dB et 0,999 de SSIM. Les sorties V2 et V3 adoucissent le bord de la raie et donnent 18,19 et 18,79 dB.
+- Sur `98_img_`, V2 passe de 17,13 à 23,82 dB face à la brute alors que le SSIM descend de 0,864 à 0,817. Une couleur globale plus proche peut réduire l’erreur quadratique tout en dégradant des contrastes et formes locaux, ici sur la silhouette et le fond. Le classique garde souvent plus de détails et peut pousser les teintes vers le rose, par exemple sur `579_img_`.
+- Au seuil HOG de 0,320553, les signalements sont brute 1/150, classique 2/150, V1 2/150, V2 0/150 et V3 0/150. Les cinq lignes concernent quatre sources. Les rapprochements de `243_img_` et `539_img_` avec `775_img_` partagent surtout des textures de récif. Les groupes figés et les empreintes des sources diffèrent. La grille ne confirme aucun doublon visuel évident. HOG peut laisser échapper des similarités de scène ou des détails locaux.
+
+**Phase 3 clôturée.** L’export se conserve avec le plan approuvé et le premier résultat historique. Il s’agit d’une réévaluation après consultation antérieure du même test UIEB. Le [texte IEEE](../../report/sections/resultats_uieb.tex) reprend les résultats et leurs limites. Le [plan TrashCan](phase_04.md) est soumis à accord.

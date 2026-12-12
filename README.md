@@ -21,3 +21,5 @@ La V2 officielle adapte le calcul de la perte des générateurs de ce même comm
 La V3 officielle réutilise la perte de couleur d’AquaVision avec cette même base CycleGAN. Le code de suivi, les contrôles CPU et le notebook Kaggle ont été préparés avec l’assistance de Codex. [Guide de phase 2](docs/phases/phase_02.md#préparer-v3-sur-la-même-base-officielle)
 
 La réévaluation UIEB des poids officiels à 100 époques utilise un notebook Colab CPU distinct. Le code, les tests et la documentation ont été préparés avec l’assistance de Codex. Le profil reprend les métriques et les références déjà documentées. Le plan est approuvé par empreinte avant l’ouverture du test déjà consulté lors de la première série. [Mode d’emploi de phase 3](docs/phases/phase_03.md#mode-demploi-du-profil-officiel-à-100-époques)
+
+Le pilote TrashCan compare l’inférence par tuiles et à résolution native sur 30 images de train et de validation. Le transfert Colab CPU, le notebook Kaggle GPU, la vérification et la reprise par lots ont été préparés avec l’assistance de Codex. Les entrées, sorties et poids sont conservés en privé. [Guide de phase 4](docs/phases/phase_04.md)

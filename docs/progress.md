@@ -87,3 +87,11 @@
 
 - Implémentation autorisée. Le nouveau notebook Colab CPU contrôle les poids V1/V2/V3 sélectionnés sur validation et prépare un plan avant accès aux images du test. Les archives de la série de 30 époques restent conservées.
 - 21 tests locaux réussis et rechargement CPU du vrai meilleur checkpoint V2 effectué. Le parcours artificiel de bout en bout a vérifié les 900 PNG, les 750 lignes de scores et les deux ZIP. Préparation réelle du plan dans Colab et validation explicite de son SHA attendues. Aucune réévaluation réelle et aucun entraînement lancé. [Mode d’emploi de la réévaluation](phases/phase_03.md#mode-demploi-du-profil-officiel-à-100-époques)
+
+- Réévaluation officielle exécutée sur Colab CPU. Les 26 artefacts signés du ZIP léger, les 150 identifiants, les 750 scores et les empreintes des trois meilleurs poids ont été recoupés. Moyennes, écarts et IC reproduits. V3 atteint 19,222 dB et 0,7080 de SSIM. Le classique obtient le meilleur SSIM moyen, 0,8183. Les trames et les pertes de détails persistent. [Bilan et clôture de phase 3](phases/phase_03.md#résultats-de-la-réévaluation-officielle-et-clôture)
+- **Phase 3 clôturée.** Le résultat historique reste archivé et la nouvelle série est identifiée comme réévaluation après consultation antérieure. Section IEEE rédigée. La [proposition de phase 4](phases/phase_04.md) attend l’accord de l’utilisateur. Aucune génération TrashCan ni expérience YOLO n’a été lancée.
+
+## Phase 4 — Pilote prêt, génération complète suspendue
+
+- Accord reçu pour implémenter le pipeline avec 5,69 Go libres dans Drive. Transfert minimal par Colab CPU temporaire, pilote Kaggle GPU et ZIP indépendants par méthode et partition.
+- Les 25 tests locaux passent. Un pilote et un transfert artificiels ont vérifié 28 sorties à partir de quatre sources. Les trois vrais générateurs ont été chargés sur CPU et testés aux deux géométries avec une image artificielle de 480 × 270. Les mesures GPU, les tailles PNG réelles et le choix de stratégie attendent le pilote de 30 images. Aucun pilote réel, aucune génération complète ni entraînement YOLO n’a été lancé. [Guide de phase 4](phases/phase_04.md)

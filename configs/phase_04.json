@@ -1,0 +1,12 @@
+{
+  "profile": "trashcan-reference-100",
+  "manifest_sha256": "f8cbf99300df8fdfeb537d76a2a92ba66b22a575b303745d72cdc3c956d34c45",
+  "frozen_marker_sha256": "29d2568bc3b59b49bdaaccbe4eb74ceeb60c7e938137a7e312e27b66d1217663",
+  "partition_counts": {"train": 5048, "val": 1082, "test": 1082},
+  "groups": 312,
+  "classes": 14,
+  "pilot": {"seed": 42, "per_partition": 15, "candidates_per_format": 60, "small_box_area_px": 1024},
+  "geometry": {"tile_size": 128, "overlap": 32, "tile_batch": 8, "native_multiple": 4, "window_floor": 0.05},
+  "png_compress_level": 6,
+  "shard_size": 250
+}
