@@ -1,0 +1,30 @@
+{
+  "ultralytics": "8.3.228",
+  "weights": {
+    "url": "https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8n.pt",
+    "sha256": "f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36"
+  },
+  "generation_plan_sha256": "84d8b81d10fdf3865dafbf632da178560a2ba923f22d51f242783db74a2c5d0f",
+  "labels_sha256": "54dd96b981f6a42467bbc80da578e913170412bcd44844cc5751e4b76ae72a5f",
+  "seeds": [42, 43, 44],
+  "official_epochs": 50,
+  "technical": {"epochs": 2, "seed": 42, "interrupt_after": 1, "validation_examples": 6},
+  "training": {
+    "imgsz": 640, "batch": 16, "optimizer": "AdamW", "lr0": 0.001, "lrf": 0.1,
+    "warmup_epochs": 3.0, "cos_lr": true, "momentum": 0.937, "warmup_momentum": 0.8,
+    "warmup_bias_lr": 0.0, "weight_decay": 0.0005, "nbs": 16, "box": 7.5, "cls": 0.5, "dfl": 1.5,
+    "patience": 0, "amp": true, "deterministic": true, "workers": 2,
+    "cache": false, "rect": false, "multi_scale": false, "fliplr": 0.5, "flipud": 0.0,
+    "hsv_h": 0.0, "hsv_s": 0.0, "hsv_v": 0.0, "bgr": 0.0,
+    "degrees": 0.0, "translate": 0.0, "scale": 0.0, "shear": 0.0, "perspective": 0.0,
+    "mosaic": 0.0, "mixup": 0.0, "cutmix": 0.0, "copy_paste": 0.0, "close_mosaic": 0,
+    "val": true, "save": true, "save_period": -1, "plots": true,
+    "conf": 0.001, "iou": 0.7, "max_det": 300
+  },
+  "evaluation_future": {
+    "primary": "mAP50-95", "ap_min_confidence": 0.001, "nms_iou": 0.7,
+    "export_max_det": 300, "coco_max_det": 100, "operating_confidence": 0.25,
+    "matching_iou": 0.5, "small_box_area_native_px": 1024,
+    "bootstrap_draws": 2000, "bootstrap_seed": 42
+  }
+}

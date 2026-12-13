@@ -19,6 +19,8 @@ Les résultats vérifiés et leur discussion figurent dans `sections/resultats_u
 
 Pour TrashCan, décrire le gel par séquences, le pilote hors test comparant les tuiles et l’inférence native, la conservation des dimensions et des boîtes, les trois checkpoints fixés et le comparateur classique. Consigner les temps mesurés et les pics GPU après le pilote, la stratégie choisie et son motif visuel. Le rapport de phase 5 distinguera le transfert de domaine P1 et l’adaptation P2. [Guide de phase 4](../docs/phases/phase_04.md)
 
+Le pilote a motivé le choix de l’inférence native par la réduction des raccords et une meilleure continuité du fond. La production donne 28 848 dérivés, 7,177 Go d’archives vérifiées et 44 min 30 s de transformation et d’encodage journalisés. Les métriques de détection restent à mesurer. Inclure le paragraphe des méthodes et de l’audit avec `\input{sections/methodes_trashcan}`. [Section IEEE TrashCan](sections/methodes_trashcan.tex) · [Clôture de phase 4](../docs/phases/phase_04.md#phase-4d--vérification-locale-et-clôture)
+
 ## Tableau de travail pour l'état de l'art
 
 | Famille et travail | Problème | Méthode | Données | Évaluation | Limites à examiner | Lien avec AquaVision |

@@ -91,7 +91,21 @@
 - Réévaluation officielle exécutée sur Colab CPU. Les 26 artefacts signés du ZIP léger, les 150 identifiants, les 750 scores et les empreintes des trois meilleurs poids ont été recoupés. Moyennes, écarts et IC reproduits. V3 atteint 19,222 dB et 0,7080 de SSIM. Le classique obtient le meilleur SSIM moyen, 0,8183. Les trames et les pertes de détails persistent. [Bilan et clôture de phase 3](phases/phase_03.md#résultats-de-la-réévaluation-officielle-et-clôture)
 - **Phase 3 clôturée.** Le résultat historique reste archivé et la nouvelle série est identifiée comme réévaluation après consultation antérieure. Section IEEE rédigée. La [proposition de phase 4](phases/phase_04.md) attend l’accord de l’utilisateur. Aucune génération TrashCan ni expérience YOLO n’a été lancée.
 
-## Phase 4 — Pilote prêt, génération complète suspendue
+## Phase 4 — Restauration de TrashCan terminée
 
 - Accord reçu pour implémenter le pipeline avec 5,69 Go libres dans Drive. Transfert minimal par Colab CPU temporaire, pilote Kaggle GPU et ZIP indépendants par méthode et partition.
 - Les 25 tests locaux passent. Un pilote et un transfert artificiels ont vérifié 28 sorties à partir de quatre sources. Les trois vrais générateurs ont été chargés sur CPU et testés aux deux géométries avec une image artificielle de 480 × 270. Les mesures GPU, les tailles PNG réelles et le choix de stratégie attendent le pilote de 30 images. Aucun pilote réel, aucune génération complète ni entraînement YOLO n’a été lancé. [Guide de phase 4](phases/phase_04.md)
+
+- Pilote Kaggle réel reçu et vérifié : 30 identifiants train/validation, 210 mesures et aucun échec déclaré sur Tesla T4. La comparaison des planches favorise le mode natif pour les raccords et la continuité du fond. Projection native de 7,29 Go et environ 44 min d’inférence et d’encodage pour 28 848 dérivés. Proposition `native` et P2 classique conservé, avec stockage privé hors Drive. Accord en attente avant la préparation du plan complet. [Bilan du pilote](phases/phase_04.md#résultats-du-pilote-kaggle-et-choix-proposé)
+
+- Phase 4C. L’utilisateur a validé `native` et le P2 classique avec les trois variantes, pour 28 848 dérivés prévus. Le guide fixe le commit pilote et le SHA du rapport, précise le transfert privé des sources et ajoute un téléchargement groupé avec contrôle des lots individuels. Le plan réel reste à préparer en cellule 6 et à vérifier avant d’autoriser la cellule 7. [Mode d’emploi de la phase 4C](phases/phase_04.md#phase-4c--préparer-le-plan-de-production-validé)
+
+- Le plan 4C est conforme. Son SHA-256, les trois poids et journaux, les 7 212 images et labels de l’archive complète et le fichier de classes ont été vérifiés. L’utilisateur a autorisé la production si le plan était conforme. La procédure Kaggle et la cellule automatisée sont prêtes. Le moteur reste au commit pilote. Aucune production réelle ni expérience YOLO n’a été lancée par l’assistant. [Validation et lancement 4C](phases/phase_04.md#plan-4c-vérifié-et-lancement-autorisé)
+
+- L’utilisateur a produit les quatre méthodes sur Kaggle. Le 13 décembre 2026, l’audit CPU du Mac a vérifié les 12 archives groupées, les SHA des 124 lots et des trois poids, puis les 28 848 PNG natifs et leurs labels. La commande `inventory` du commit de production confirme zéro lot manquant. Les livrables privés et la section IEEE sont prêts. **Phase 4 clôturée.** [Bilan 4D](phases/phase_04.md#phase-4d--vérification-locale-et-clôture)
+
+## Phase 5A — Essai technique préparé
+
+- L’utilisateur a validé le passage à la phase 5A et le budget officiel de 50 époques pour YOLOv8n. Les trois graines, les 15 entraînements et les 27 futures évaluations sont inscrits dans le plan. Le notebook technique est limité aux deux époques sur les originaux.
+- Vérification CPU réelle des 6 130 couples originaux de train et validation, et des 28 848 couples dérivés assemblés depuis les 124 lots. Le SHA-256 du poids COCO épinglé a été vérifié. Un essai CPU avec images artificielles et Ultralytics 8.3.228 a sauvegardé la première époque, restauré le run à un autre emplacement, terminé la seconde et rechargé le meilleur poids pour une prédiction.
+- La validation technique sur le GPU Kaggle, les mesures VRAM et le temps réel restent à obtenir. Les entraînements officiels et l’évaluation du test TrashCan attendent l’accord après examen de l’essai. [Guide de phase 5A](phases/phase_05.md)

@@ -1,0 +1,4 @@
+# Installation avec --no-deps sur Kaggle, où le couple torch/torchvision CUDA est fourni.
+ultralytics==8.3.228
+ultralytics-thop==2.0.18
+PyYAML==6.0.3
