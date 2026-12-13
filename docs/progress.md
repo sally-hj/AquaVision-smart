@@ -114,3 +114,5 @@
 
 - L’utilisateur a validé le lot 16, le protocole officiel et le passage à la graine 42. Le notebook prépare un run continu de 50 époques sur les originaux, avec export vérifié à 10, 20, 30, 40 et 50. La validation sélectionne le meilleur poids. Les six exemples couvrent six groupes et dix classes annotées.
 - Les jalons, les exports, la reprise et les panneaux ont été vérifiés en CPU artificiel. Les poids finaux y sont identiques entre le run continu et le run repris. Le lancement réel revient à l’utilisateur dans Kaggle. Les graines 43 et 44 attendent la revue du premier run. Le test reste réservé à l’évaluation finale. [Guide de phase 5B](phases/phase_05b.md)
+
+- Le run de référence graine 42 a terminé ses 50 époques. Son checkpoint de l’époque 25 obtient 5,864 % de mAP50–95 de validation sur Kaggle. L’audit confirme un fort écart train–validation et une conversion des boîtes conforme. L’utilisateur a autorisé un pilote Mosaic séparé avec pause à 25, budget planifié à 50 et comparaison appariée. Le lancement du pilote est préparé dans Kaggle. [Guide du pilote](phases/phase_05b_mosaic.md)

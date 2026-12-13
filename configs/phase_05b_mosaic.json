@@ -1,0 +1,10 @@
+{
+  "seed": 42,
+  "mosaic": 0.5,
+  "pause_epoch": 25,
+  "milestones": [10, 20, 25, 30, 40, 50],
+  "reference_snapshot_sha256": "4a3fbb3caa37eea43d60b61c783271ae427b1f17aa3242cbc9a4c40623b4a4de",
+  "reference_epoch_25_sha256": "ad66995b4adacea6b23ea78cc79fd2074f1ab7938f549a040ccf8b12c5d66ac0",
+  "train_sample_sha256": "6b54f81649c91198c6c8b08d3ee316992365d531ba25f2a77ca5350842cfe589",
+  "minimum_map_gain": 0.02
+}

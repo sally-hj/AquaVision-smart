@@ -4,6 +4,7 @@ from copy import deepcopy
 import math
 from pathlib import Path
 import random
+from tempfile import TemporaryDirectory
 from time import monotonic
 
 import numpy as np
@@ -14,6 +15,7 @@ from ultralytics.models.yolo.detect import DetectionTrainer
 
 from aquavision.data.preparation import write_json
 from .checkpoints import MAP_KEY, best_epoch, persist_epoch, prune_checkpoints, refresh_run, run_epochs
+from .mosaic import MosaicCrop, TrainMosaic
 
 
 class PlannedPause(Exception):
@@ -25,6 +27,8 @@ class TrashCanDataset(YOLODataset):
         # Composition explicite pour exclure les augmentations implicites d’Albumentations.
         transforms = [LetterBox(new_shape=(self.imgsz, self.imgsz), scaleup=True)]
         if self.augment:
+            if hyp.mosaic:
+                transforms = [TrainMosaic(self, imgsz=self.imgsz, p=hyp.mosaic), MosaicCrop(self.imgsz)]
             transforms.append(RandomFlip(p=hyp.fliplr, direction="horizontal"))
         transforms.append(Format(bbox_format="xywh", normalize=True, batch_idx=True, bgr=0.0))
         return Compose(transforms)
@@ -48,13 +52,15 @@ class TrashCanTrainer(DetectionTrainer):
     """Sélection stricte sur validation et snapshots complets en fin d’époque."""
 
     def __init__(self, overrides, pause_after=None, required_counts=None, dataset_audit=None,
-                 on_epoch_committed=None):
+                 on_epoch_committed=None, progress_path=None):
         self.pause_after = pause_after
         self.required_counts = required_counts
         self.dataset_audit = dataset_audit
         self.resume_state = None
         self.epoch_metrics = None
         self.on_epoch_committed = on_epoch_committed
+        self.progress_path = progress_path
+        self.previous_epoch_row = None
         super().__init__(overrides=overrides)
         self.add_callback("on_train_start", self.check_applied_settings)
         self.add_callback("on_train_epoch_start", self.start_epoch_measurement)
@@ -133,6 +139,12 @@ class TrashCanTrainer(DetectionTrainer):
 
     def start_epoch_measurement(self, _):
         self.measure_started = monotonic()
+        self.batches_seen = 0
+        self.last_heartbeat = self.measure_started
+        history = run_epochs(self.save_dir)
+        self.previous_epoch_row = history[-1] if history else None
+        self.seconds_per_epoch = (sum(row["seconds"] for row in history) / len(history)) if history else None
+        self.report_progress("train")
         self.train_loader.generator.manual_seed(self.args.seed * 10000 + self.epoch)
         self.train_loader.reset()
         if self.device.type == "cuda":
@@ -141,6 +153,31 @@ class TrashCanTrainer(DetectionTrainer):
     def check_batch_loss(self, _):
         if not bool(torch.isfinite(self.loss.detach()).all()):
             raise ValueError(f"Perte non finie à l’époque {self.epoch + 1}.")
+        self.batches_seen += 1
+        if self.progress_path and monotonic() - self.last_heartbeat >= 15:
+            self.report_progress("train")
+            self.last_heartbeat = monotonic()
+
+    def report_progress(self, status, row=None):
+        if self.progress_path is None:
+            return
+        target = self.pause_after or self.epochs
+        latest = row or self.previous_epoch_row
+        completed = latest["epoch"] if latest else 0
+        remaining = max(0, (target - completed) * self.seconds_per_epoch) if self.seconds_per_epoch else None
+        if remaining is not None and status in ("train", "validation"):
+            remaining = max(0, remaining - (monotonic() - self.measure_started))
+        data = {"status": status, "epoch": self.epoch + 1, "completed_epochs": completed,
+                "budget_epochs": self.epochs, "stop_epoch": target, "batch": self.batches_seen,
+                "batches_per_epoch": len(self.train_loader), "remaining_seconds": round(remaining) if remaining is not None else None,
+                "last_validation": {k: v for k, v in latest["metrics"].items() if k.startswith("metrics/")}
+                if latest else {}}
+        if row:
+            data["amp_skipped_epoch"] = row["amp_skipped_epoch"]
+        with TemporaryDirectory(dir=self.progress_path.parent) as folder:
+            staged = Path(folder) / self.progress_path.name
+            write_json(staged, data)
+            staged.replace(self.progress_path)
 
     def preprocess_batch(self, batch):
         batch = super().preprocess_batch(batch)
@@ -150,6 +187,7 @@ class TrashCanTrainer(DetectionTrainer):
 
     def validate(self):
         started = monotonic()
+        self.report_progress("validation")
         metrics, native_fitness = super().validate()
         self.validation_seconds = monotonic() - started
         score = float(metrics[MAP_KEY])
@@ -192,7 +230,10 @@ class TrashCanTrainer(DetectionTrainer):
         refresh_run(self.save_dir, history)
         prune_checkpoints(self.save_dir, history)
         average = sum(r["seconds"] for r in history) / epoch
-        eta = round((self.epochs - epoch) * average)
+        self.seconds_per_epoch = average
+        eta = round(((self.pause_after or self.epochs) - epoch) * average)
+        status = "paused" if epoch == self.pause_after else "complete" if epoch == self.epochs else "saved"
+        self.report_progress(status, committed)
         print(f"Époque validée {epoch}/{self.epochs} ({epoch / self.epochs:.0%}) · "
               f"reste estimé {eta} s · mAP50–95 {self.epoch_metrics[MAP_KEY]:.4f} · "
               f"AMP pas sautés : {skipped_epoch} · échelle : {self.scaler.get_scale():g}", flush=True)
