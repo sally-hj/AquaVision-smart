@@ -61,12 +61,17 @@ def retained_epochs(run, history):
     if not history:
         return set()
     provenance = run / "provenance.json"
-    interval = read_json(provenance).get("checkpoint_interval") if provenance.is_file() else None
+    policy = read_json(provenance) if provenance.is_file() else {}
+    interval = policy.get("checkpoint_interval")
+    last = history[-1]["epoch"]
+    if "checkpoint_milestones" in policy:
+        milestones = [epoch for epoch in policy["checkpoint_milestones"] if epoch <= last]
+        fixed = {epoch for epoch in policy.get("keep_epochs", []) if epoch <= last}
+        return {last, best_epoch(history)["epoch"], max(milestones, default=0), *fixed} - {0}
     if interval is None:
         return {row["epoch"] for row in history}
     if not isinstance(interval, int) or interval < 1:
         raise ValueError("Intervalle de checkpoint invalide.")
-    last = history[-1]["epoch"]
     milestone = last // interval * interval
     return {last, best_epoch(history)["epoch"], milestone} - {0}
 
@@ -140,7 +145,7 @@ def make_snapshot(run, destination, *, boundary_epoch=None):
     files.extend(p for p in (run / "summary.json", run / "args.yaml", run / "resume.json",
                             run / "execution.json", run / "dataset-audit.json", run / "curves.png",
                             run / "validation-examples.json", run / "validation-visuals.json",
-                            run / "checkpoint-aliases.json") if p.is_file())
+                            run / "checkpoint-aliases.json", run / "progression.json") if p.is_file())
     files.extend(p for p in (run / "validation-predictions").glob("*.jpg") if p.is_file())
     index = {p.relative_to(run).as_posix(): file_sha256(p) for p in files}
     if destination.exists():

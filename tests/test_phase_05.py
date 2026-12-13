@@ -137,6 +137,19 @@ class DatasetTest(unittest.TestCase):
 
 
 class CheckpointTest(unittest.TestCase):
+    def test_pilot_retains_exact_decision_checkpoint_after_final(self):
+        with TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            write_json(run / "provenance.json", {
+                "checkpoint_interval": 10, "checkpoint_milestones": [10, 20, 25, 30, 40, 50],
+                "keep_epochs": [25],
+            })
+            from aquavision.detection.checkpoints import retained_epochs
+            history = [{"epoch": e, "metrics": {MAP_KEY: 0.6 if e == 8 else 0.2}}
+                       for e in range(1, 51)]
+            self.assertEqual(retained_epochs(run, history[:26]), {8, 25, 26})
+            self.assertEqual(retained_epochs(run, history), {8, 25, 50})
+
     def test_official_retention_keeps_best_last_and_latest_milestone(self):
         with TemporaryDirectory() as tmp:
             base = Path(tmp)

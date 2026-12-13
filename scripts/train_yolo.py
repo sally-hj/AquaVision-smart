@@ -22,6 +22,7 @@ from aquavision.detection.dataset import prepare_original
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "configs/phase_05.json"
 GENERATION = ROOT / "configs/phase_04.json"
+MOSAIC = ROOT / "configs/phase_05b_mosaic.json"
 OFFICIAL_APPROVAL = "AUTORISER_PHASE_5B"
 CHECKPOINT_INTERVAL = 10
 
@@ -73,7 +74,7 @@ def technical_provenance(config, batch, hardware):
 
 def original_provenance(args, config, hardware):
     provenance = technical_provenance(config, args.batch, hardware)
-    if args.stage == "official-original":
+    if args.stage in ("official-original", "pilot-mosaic"):
         dirty = subprocess.check_output(
             ["git", "status", "--porcelain", "--", "src", "scripts", "configs", "requirements"],
             cwd=ROOT, text=True,
@@ -82,6 +83,11 @@ def original_provenance(args, config, hardware):
             raise ValueError("Les runs officiels exigent le code et la configuration du commit publié.")
         provenance.update(scope="official-original", seed=args.seed, epochs=config["official_epochs"],
                           checkpoint_interval=CHECKPOINT_INTERVAL)
+        if args.stage == "pilot-mosaic":
+            policy = read_json(MOSAIC)
+            provenance.update(scope="pilot-mosaic", pilot_config_sha256=file_sha256(MOSAIC),
+                              checkpoint_milestones=policy["milestones"], keep_epochs=[policy["pause_epoch"]])
+            provenance["settings"]["mosaic"] = policy["mosaic"]
     return provenance
 
 
@@ -143,7 +149,8 @@ def train_original(args, config):
     if shutil.disk_usage(run.parent if run.parent.exists() else Path.cwd()).free < 768 * 1024**2:
         raise OSError("Prévoir au moins 768 Mio libres pour les données de travail et les checkpoints.")
     provenance = original_provenance(args, config, hardware)
-    official = provenance["scope"] == "official-original"
+    pilot = provenance["scope"] == "pilot-mosaic"
+    official = provenance["scope"] == "official-original" or pilot
     epochs = provenance["epochs"]
     exports = args.exports.resolve() if official else None
     if official and (exports.is_relative_to(run) or run.is_relative_to(exports) or exports.is_relative_to(work)):
@@ -167,9 +174,13 @@ def train_original(args, config):
     try:
         history = run_epochs(run, verify=True)
         pause_after = args.until_epoch if official else config["technical"]["interrupt_after"] if args.pause else None
+        target = pause_after or epochs
+        milestones = provenance.get("checkpoint_milestones", range(CHECKPOINT_INTERVAL, epochs + 1, CHECKPOINT_INTERVAL))
+        if pilot and target == epochs and (not history or history[-1]["epoch"] < read_json(MOSAIC)["pause_epoch"]):
+            raise ValueError("La poursuite à 50 requiert l’état complet du pilote à partir de l’époque 25.")
         if official and history:
             latest = history[-1]["epoch"]
-            if latest < epochs and pause_after <= latest:
+            if latest > target or (not pilot and latest < epochs and target == latest):
                 raise ValueError(f"L’époque {latest} est déjà acquise. Indiquer une échéance ultérieure.")
         resume_weights = None
         if history:
@@ -193,7 +204,7 @@ def train_original(args, config):
 
             def export_boundary(saved):
                 current = saved[-1]["epoch"]
-                if current < epochs and current % CHECKPOINT_INTERVAL == 0:
+                if current < epochs and current in milestones:
                     publish_official_milestone(run, provenance, saved, exports, status="checkpoint")
 
             if history:
@@ -201,7 +212,7 @@ def train_original(args, config):
                 archive = archive_destination(exports, run, last)
                 if not archive.is_file() or not archive.with_suffix(".zip.sha256").is_file():
                     export_boundary(history)
-        if len(history) < epochs:
+        if len(history) < (target if official else epochs):
             options = {**provenance["settings"], "data": str(yaml), "epochs": epochs,
                        "seed": provenance["seed"], "device": "0", "task": "detect",
                        "project": str(run.parent), "name": run.name, "exist_ok": True,
@@ -211,7 +222,8 @@ def train_original(args, config):
                 trainer = TrashCanTrainer(options, pause_after=pause_after if pause_after != epochs else None,
                                           required_counts={"train": 5048, "val": 1082},
                                           dataset_audit=audit,
-                                          on_epoch_committed=export_boundary if official else None)
+                                          on_epoch_committed=export_boundary if official else None,
+                                          progress_path=run / "progression.json" if pilot else None)
                 for key, value in provenance["settings"].items():
                     if getattr(trainer.args, key) != value:
                         raise ValueError(f"Argument YOLO modifié : {key}")
@@ -255,6 +267,12 @@ def main():
     official.add_argument("--exports", type=Path, required=True)
     official.add_argument("--approval", required=True)
     official.add_argument("--resume", action="store_true")
+    pilot = stages.add_parser("pilot-mosaic", parents=[shared])
+    pilot.set_defaults(batch=16, seed=42)
+    pilot.add_argument("--until-epoch", type=int, choices=(25, 50), default=25)
+    pilot.add_argument("--exports", type=Path, required=True)
+    pilot.add_argument("--approval", required=True)
+    pilot.add_argument("--resume", action="store_true")
     export = stages.add_parser("snapshot")
     export.add_argument("--run", type=Path, required=True)
     export.add_argument("--zip", type=Path, required=True)
@@ -278,6 +296,13 @@ def main():
     elif args.stage == "technical":
         if not re.fullmatch(r"tech-original-s42-[A-Za-z0-9][A-Za-z0-9_-]*", args.run.name):
             parser.error("Le dossier technique doit commencer par tech-original-s42-.")
+        train_original(args, config)
+    elif args.stage == "pilot-mosaic":
+        expected = "LANCER_PILOTE_MOSAIC" if args.until_epoch == 25 else "REPRENDRE_MOSAIC_50"
+        if args.approval != expected or (args.until_epoch == 50 and not args.resume):
+            parser.error("Vérifier le mode et l’autorisation du pilote Mosaic.")
+        if not re.fullmatch(r"pilot-mosaic-original-s42-[A-Za-z0-9][A-Za-z0-9_-]*", args.run.name):
+            parser.error("Utiliser un dossier distinct nommé pilot-mosaic-original-s42-…")
         train_original(args, config)
     elif args.stage == "official-original":
         if args.approval != OFFICIAL_APPROVAL:
