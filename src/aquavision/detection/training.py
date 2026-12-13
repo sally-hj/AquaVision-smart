@@ -13,7 +13,7 @@ from ultralytics.data.dataset import YOLODataset
 from ultralytics.models.yolo.detect import DetectionTrainer
 
 from aquavision.data.preparation import write_json
-from .checkpoints import MAP_KEY, best_epoch, persist_epoch, refresh_run, run_epochs
+from .checkpoints import MAP_KEY, best_epoch, persist_epoch, prune_checkpoints, refresh_run, run_epochs
 
 
 class PlannedPause(Exception):
@@ -47,12 +47,14 @@ def restore_rng(state):
 class TrashCanTrainer(DetectionTrainer):
     """Sélection stricte sur validation et snapshots complets en fin d’époque."""
 
-    def __init__(self, overrides, pause_after=None, required_counts=None, dataset_audit=None):
+    def __init__(self, overrides, pause_after=None, required_counts=None, dataset_audit=None,
+                 on_epoch_committed=None):
         self.pause_after = pause_after
         self.required_counts = required_counts
         self.dataset_audit = dataset_audit
         self.resume_state = None
         self.epoch_metrics = None
+        self.on_epoch_committed = on_epoch_committed
         super().__init__(overrides=overrides)
         self.add_callback("on_train_start", self.check_applied_settings)
         self.add_callback("on_train_epoch_start", self.start_epoch_measurement)
@@ -147,7 +149,9 @@ class TrashCanTrainer(DetectionTrainer):
         return batch
 
     def validate(self):
+        started = monotonic()
         metrics, native_fitness = super().validate()
+        self.validation_seconds = monotonic() - started
         score = float(metrics[MAP_KEY])
         if not math.isfinite(score) or not math.isclose(score, float(native_fitness), abs_tol=1e-10):
             raise ValueError("Le fitness effectif ne correspond pas à la mAP50–95 de validation.")
@@ -161,12 +165,20 @@ class TrashCanTrainer(DetectionTrainer):
     def save_model(self):
         elapsed = monotonic() - self.measure_started
         epoch = self.epoch + 1
+        steps = [int(state["step"]) for state in self.optimizer.state.values() if "step" in state]
+        history = run_epochs(self.save_dir)
+        skipped = self.ema.updates - max(steps, default=0) if len(set(steps)) <= 1 else None
+        previous_skipped = history[-1].get("amp_skipped_total") if history else 0
+        skipped_epoch = skipped - previous_skipped if skipped is not None and previous_skipped is not None else None
         row = {"epoch": epoch, "seconds": round(elapsed, 3), "metrics": self.epoch_metrics,
+               "validation_seconds": round(self.validation_seconds, 3),
+               "ema_updates": self.ema.updates, "amp_scale": self.scaler.get_scale(),
+               "optimizer_steps_min": min(steps, default=0), "optimizer_steps_max": max(steps, default=0),
+               "amp_skipped_epoch": skipped_epoch, "amp_skipped_total": skipped,
                "gpu_peak_allocated_bytes": torch.cuda.max_memory_allocated(self.device)
                if self.device.type == "cuda" else None,
                "gpu_peak_reserved_bytes": torch.cuda.max_memory_reserved(self.device)
                if self.device.type == "cuda" else None}
-        history = run_epochs(self.save_dir)
         best = best_epoch([*history, row])
         state = {
             "epoch": self.epoch, "best_fitness": best["metrics"][MAP_KEY],
@@ -176,11 +188,19 @@ class TrashCanTrainer(DetectionTrainer):
             "rng": rng_state(), "train_args": dict(vars(self.args)),
         }
         committed = persist_epoch(self.save_dir, state, row, torch.save)
-        refresh_run(self.save_dir, [*history, committed])
-        average = sum(r["seconds"] for r in [*history, committed]) / epoch
+        history.append(committed)
+        refresh_run(self.save_dir, history)
+        prune_checkpoints(self.save_dir, history)
+        average = sum(r["seconds"] for r in history) / epoch
         eta = round((self.epochs - epoch) * average)
         print(f"Époque validée {epoch}/{self.epochs} ({epoch / self.epochs:.0%}) · "
-              f"reste estimé {eta} s · mAP50–95 {self.epoch_metrics[MAP_KEY]:.4f}", flush=True)
+              f"reste estimé {eta} s · mAP50–95 {self.epoch_metrics[MAP_KEY]:.4f} · "
+              f"AMP pas sautés : {skipped_epoch} · échelle : {self.scaler.get_scale():g}", flush=True)
+        if self.on_epoch_committed is not None:
+            try:
+                self.on_epoch_committed(history)
+            finally:
+                restore_rng(state["rng"])
         if epoch == self.pause_after:
             raise PlannedPause(f"Pause volontaire après l’époque {epoch} sauvegardée.")
 

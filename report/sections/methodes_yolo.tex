@@ -17,8 +17,8 @@ quatre réentraînements indépendants par graine, un par domaine restauré,
 avec validation et test dans ce domaine. Les deux protocoles partagent
 le même témoin original. La recette prévoit 50 époques, les graines
 42, 43 et 44, AdamW avec un taux initial de $10^{-3}$, un warmup de
-trois époques et une décroissance cosinus. Le lot commun sera fixé après
-le contrôle mémoire technique. Le meilleur checkpoint est sélectionné
+trois époques et une décroissance cosinus. Le lot commun est de 16
+images. Le meilleur checkpoint est sélectionné
 sur le maximum de mAP50--95 de validation.
 
 Les mesures finales prévues comprennent mAP50--95, mAP50, précision,
@@ -27,6 +27,9 @@ sera décrite par moyenne et écart-type sur les trois graines, et les
 écarts de mAP50--95 par intervalles à 95\,\% issus d'un bootstrap
 apparié des groupes de séquences du test. Les seuils, le plan de
 comparaison et les checkpoints seront fixés avant l'évaluation.
-L'essai technique de deux époques sur les originaux sert à contrôler
-le fonctionnement et la reprise, et ses poids restent distincts des
-entraînements officiels.
+L'essai technique de deux époques sur une Tesla T4 confirme la reprise
+après la première époque et l'usage d'un lot de 16. Le maximum de mémoire
+réservée était de 2{,}624 Go. Les époques, validation incluse, ont duré
+205{,}424 s et 63{,}413 s. La mAP50--95 sur validation était de 0{,}01703
+puis 0{,}01369. Les mesures techniques et les poids de cet essai sont
+archivés séparément des expériences officielles.

@@ -93,7 +93,29 @@ def dataset_summary(rows, names, checked):
     }
 
 
-def prepare_original(source, work, generation, config):
+def fixed_validation_examples(rows, root, names, count):
+    """Choisit des vues positives de validation en couvrant classes et groupes."""
+    candidates = []
+    for row in sorted(rows, key=lambda item: item["id"]):
+        if row["partition"] != "val" or not row["objects"]:
+            continue
+        boxes = label_boxes(safe_path(root, row["label"]).read_bytes(), row, len(names))
+        classes = {class_id for class_id, _ in boxes}
+        candidates.append((row, boxes, classes))
+    selected = []
+    covered = set()
+    while candidates and len(selected) < count:
+        row, boxes, classes = max(candidates, key=lambda item: len(item[2] - covered))
+        selected.append({"id": row["id"], "group": row["group"], "path": row["path"],
+                         "boxes": [{"class": names[class_id], "xywh": list(coords)} for class_id, coords in boxes]})
+        covered.update(classes)
+        candidates = [item for item in candidates if item[0]["group"] != row["group"]]
+    if len(selected) != count:
+        raise ValueError("Groupes de validation annotés insuffisants pour le panneau fixe.")
+    return selected
+
+
+def prepare_original(source, work, generation, config, example_count=0):
     """Vérifie et expose uniquement le train et la validation à Ultralytics."""
     work.mkdir(parents=True, exist_ok=True)
     with source_reader(source) as (read, frozen):
@@ -125,6 +147,9 @@ def prepare_original(source, work, generation, config):
     yaml = work / "development.yaml"
     write_json(yaml, {"train": str(work / "train.txt"), "val": str(work / "val.txt"), "names": names})
     summary = dataset_summary(rows, names, DEVELOPMENT)
+    if example_count:
+        examples = fixed_validation_examples(development, root, names, example_count)
+        summary["fixed_validation_examples"] = examples
     validation = [str(safe_path(root, row["path"])) for row in development if row["partition"] == "val"]
     return yaml, validation, summary
 

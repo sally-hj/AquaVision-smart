@@ -1,4 +1,4 @@
-"""Journaux d’époques et sauvegardes atomiques du run technique."""
+"""Journaux d’époques et sauvegardes atomiques des runs YOLO."""
 
 import csv
 from hashlib import sha256
@@ -15,6 +15,9 @@ from aquavision.data.images import safe_path
 from aquavision.data.preparation import write_json
 
 MAP_KEY = "metrics/mAP50-95(B)"
+REPORT_COLUMNS = ("validation_seconds", "amp_scale", "ema_updates", "optimizer_steps_min",
+                  "optimizer_steps_max", "amp_skipped_epoch", "amp_skipped_total",
+                  "gpu_peak_allocated_bytes", "gpu_peak_reserved_bytes")
 
 
 def read_json(path):
@@ -25,13 +28,20 @@ def run_epochs(run, verify=False):
     history = []
     for folder in sorted((run / "epochs").glob("[0-9][0-9][0-9]")):
         row = read_json(folder / "metrics.json")
-        weights = folder / "checkpoint.pt"
-        if (folder.name != f"{len(history) + 1:03d}" or row["epoch"] != len(history) + 1
-                or not weights.is_file() or row["checkpoint_bytes"] != weights.stat().st_size):
+        if (folder.name != f"{len(history) + 1:03d}" or row["epoch"] != len(history) + 1):
             raise ValueError(f"Époque ou checkpoint incomplet : {folder}")
+        history.append(row)
+    keep = retained_epochs(run, history)
+    for row in history:
+        weights = epoch_checkpoint(run, row["epoch"])
+        if not weights.is_file():
+            if row["epoch"] in keep:
+                raise ValueError(f"Checkpoint requis absent : {weights}")
+            continue
+        if row["checkpoint_bytes"] != weights.stat().st_size:
+            raise ValueError(f"Checkpoint incomplet : {weights}")
         if verify and file_sha256(weights) != row["checkpoint_sha256"]:
             raise ValueError(f"Checkpoint modifié : {weights}")
-        history.append(row)
     return history
 
 
@@ -40,6 +50,32 @@ def best_epoch(history):
     if not history or any(not math.isfinite(row["metrics"][MAP_KEY]) for row in history):
         raise ValueError("mAP50–95 de validation absente ou non finie.")
     return max(history, key=lambda row: (row["metrics"][MAP_KEY], -row["epoch"]))
+
+
+def epoch_checkpoint(run, epoch):
+    return run / "epochs" / f"{epoch:03d}" / "checkpoint.pt"
+
+
+def retained_epochs(run, history):
+    """Le journal complet reste disponible, avec au plus trois poids officiels."""
+    if not history:
+        return set()
+    provenance = run / "provenance.json"
+    interval = read_json(provenance).get("checkpoint_interval") if provenance.is_file() else None
+    if interval is None:
+        return {row["epoch"] for row in history}
+    if not isinstance(interval, int) or interval < 1:
+        raise ValueError("Intervalle de checkpoint invalide.")
+    last = history[-1]["epoch"]
+    milestone = last // interval * interval
+    return {last, best_epoch(history)["epoch"], milestone} - {0}
+
+
+def prune_checkpoints(run, history):
+    keep = retained_epochs(run, history)
+    for row in history:
+        if row["epoch"] not in keep:
+            epoch_checkpoint(run, row["epoch"]).unlink(missing_ok=True)
 
 
 def replace_link(source, target):
@@ -73,29 +109,38 @@ def refresh_run(run, history):
     weights = run / "weights"
     weights.mkdir(exist_ok=True)
     for name, row in (("last.pt", history[-1]), ("best.pt", best)):
-        replace_link(run / "epochs" / f"{row['epoch']:03d}" / "checkpoint.pt", weights / name)
+        replace_link(epoch_checkpoint(run, row["epoch"]), weights / name)
+    extras = [key for key in REPORT_COLUMNS if any(key in row for row in history)]
     with TemporaryDirectory(dir=run) as directory:
         path = Path(directory) / "results.csv"
         with path.open("w", encoding="utf-8", newline="") as stream:
-            writer = csv.DictWriter(stream, fieldnames=["epoch", "seconds", *history[0]["metrics"]])
+            writer = csv.DictWriter(stream, fieldnames=["epoch", "seconds", *history[0]["metrics"], *extras])
             writer.writeheader()
             for row in history:
-                writer.writerow({"epoch": row["epoch"], "seconds": row["seconds"], **row["metrics"]})
+                writer.writerow({"epoch": row["epoch"], "seconds": row["seconds"], **row["metrics"],
+                                 **{key: row.get(key) for key in extras}})
         path.replace(run / "results.csv")
     return best
 
 
-def make_snapshot(run, destination):
+def make_snapshot(run, destination, *, boundary_epoch=None):
     """Archive l’état durable et les visuels. Les alias seront reconstruits."""
     rows = run_epochs(run, verify=True)
-    if not rows or (run / ".running").exists():
-        raise ValueError("Attendre un point d’arrêt sauvegardé avant d’archiver le run.")
+    running = (run / ".running").exists()
+    if (not rows or (running and boundary_epoch is None)
+            or (boundary_epoch is not None and rows[-1]["epoch"] != boundary_epoch)):
+        raise ValueError("Archiver seulement un run arrêté ou depuis son propre point de sauvegarde.")
     files = [run / "provenance.json", run / "results.csv"]
+    keep = retained_epochs(run, rows)
     for row in rows:
         folder = run / "epochs" / f"{row['epoch']:03d}"
-        files.extend([folder / "checkpoint.pt", folder / "metrics.json"])
+        files.append(folder / "metrics.json")
+        if row["epoch"] in keep:
+            files.append(epoch_checkpoint(run, row["epoch"]))
     files.extend(p for p in (run / "summary.json", run / "args.yaml", run / "resume.json",
-                            run / "execution.json", run / "dataset-audit.json") if p.is_file())
+                            run / "execution.json", run / "dataset-audit.json", run / "curves.png",
+                            run / "validation-examples.json", run / "validation-visuals.json",
+                            run / "checkpoint-aliases.json") if p.is_file())
     files.extend(p for p in (run / "validation-predictions").glob("*.jpg") if p.is_file())
     index = {p.relative_to(run).as_posix(): file_sha256(p) for p in files}
     if destination.exists():

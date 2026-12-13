@@ -12,10 +12,12 @@ from PIL import Image
 
 from aquavision.data.preparation import write_json
 from aquavision.detection.checkpoints import (
-    MAP_KEY, best_epoch, make_snapshot, persist_epoch, refresh_run, restore_snapshot, run_epochs,
+    MAP_KEY, best_epoch, epoch_checkpoint, make_snapshot, persist_epoch, prune_checkpoints, refresh_run,
+    restore_snapshot, run_epochs,
 )
 from aquavision.detection.dataset import (
-    check_archive_member_names, dataset_summary, extract_lot, json_sha256, prepare_original, validate_pair,
+    check_archive_member_names, dataset_summary, extract_lot, fixed_validation_examples, json_sha256,
+    prepare_original, validate_pair,
 )
 
 
@@ -35,6 +37,23 @@ def example(partition, label=b"", fmt="PNG"):
 
 
 class DatasetTest(unittest.TestCase):
+    def test_examples_fixed_and_diverse_inside_validation(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            rows = []
+            fixtures = [("val", "a", "one", 0), ("val", "b", "one", 1),
+                        ("val", "c", "two", 1), ("test", "d", "three", 2)]
+            for partition, ident, group, label in fixtures:
+                data = f"{label} 0.5 0.5 0.2 0.2\n".encode()
+                row, _ = example(partition, data)
+                row.update(id=ident, group=group, label=f"{ident}.txt")
+                rows.append(row)
+                if partition == "val":
+                    (root / row["label"]).write_bytes(data)
+            selection = fixed_validation_examples(rows[::-1], root, ["bag", "cup", "pipe"], 2)
+            self.assertEqual([row["id"] for row in selection], ["a", "c"])
+            self.assertEqual([row["boxes"][0]["class"] for row in selection], ["bag", "cup"])
+
     def test_validation_du_label_vide_et_des_octets(self):
         row, image = example("val")
         digest = sha256(b"").hexdigest()
@@ -118,6 +137,35 @@ class DatasetTest(unittest.TestCase):
 
 
 class CheckpointTest(unittest.TestCase):
+    def test_official_retention_keeps_best_last_and_latest_milestone(self):
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            run = base / "official"
+            run.mkdir()
+            write_json(run / "provenance.json", {"checkpoint_interval": 3})
+            for epoch, score in enumerate((0.9, 0.2, 0.5, 0.7, 0.6), 1):
+                row = {"epoch": epoch, "seconds": 2, "metrics": {MAP_KEY: score}}
+                persist_epoch(run, bytes([epoch]), row, lambda data, path: path.write_bytes(data))
+                history = run_epochs(run)
+                refresh_run(run, history)
+                prune_checkpoints(run, history)
+            self.assertEqual(len(run_epochs(run, verify=True)), 5)
+            self.assertEqual([e for e in range(1, 6) if epoch_checkpoint(run, e).exists()], [1, 3, 5])
+            snapshot = base / "save.zip"
+            restored = base / "restored"
+            (run / ".running").mkdir()
+            with self.assertRaisesRegex(ValueError, "Archiver"):
+                make_snapshot(run, snapshot)
+            with self.assertRaisesRegex(ValueError, "Archiver"):
+                make_snapshot(run, snapshot, boundary_epoch=4)
+            digest = make_snapshot(run, snapshot, boundary_epoch=5)
+            self.assertEqual(restore_snapshot(snapshot, digest, restored), 5)
+            self.assertEqual((restored / "weights/best.pt").read_bytes(), b"\x01")
+            self.assertEqual((restored / "weights/last.pt").read_bytes(), b"\x05")
+            epoch_checkpoint(restored, 3).unlink()
+            with self.assertRaisesRegex(ValueError, "requis absent"):
+                run_epochs(restored)
+
     def test_best_epoch_selects_map_and_earliest_on_ties(self):
         history = [{"epoch": 1, "metrics": {MAP_KEY: 0.4, "precision": 0.9}},
                    {"epoch": 2, "metrics": {MAP_KEY: 0.5, "precision": 0.2}},

@@ -1,4 +1,4 @@
-"""Essai Kaggle 5A avec reprise. L’entraînement officiel et le test sont hors de cette commande."""
+"""Entraînement et validation YOLO sur les originaux TrashCan, sans accès au test."""
 
 import argparse
 from importlib.metadata import version
@@ -22,6 +22,8 @@ from aquavision.detection.dataset import prepare_original
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "configs/phase_05.json"
 GENERATION = ROOT / "configs/phase_04.json"
+OFFICIAL_APPROVAL = "AUTORISER_PHASE_5B"
+CHECKPOINT_INTERVAL = 10
 
 
 def environment(config):
@@ -69,6 +71,20 @@ def technical_provenance(config, batch, hardware):
     }
 
 
+def original_provenance(args, config, hardware):
+    provenance = technical_provenance(config, args.batch, hardware)
+    if args.stage == "official-original":
+        dirty = subprocess.check_output(
+            ["git", "status", "--porcelain", "--", "src", "scripts", "configs", "requirements"],
+            cwd=ROOT, text=True,
+        )
+        if dirty.strip():
+            raise ValueError("Les runs officiels exigent le code et la configuration du commit publié.")
+        provenance.update(scope="official-original", seed=args.seed, epochs=config["official_epochs"],
+                          checkpoint_interval=CHECKPOINT_INTERVAL)
+    return provenance
+
+
 def finish_technical(run, config, validation, history):
     from ultralytics import YOLO
 
@@ -110,9 +126,10 @@ def finish_technical(run, config, validation, history):
     print(json.dumps(summary, indent=2, ensure_ascii=False), flush=True)
 
 
-def technical(args, config):
+def train_original(args, config):
     import torch
     from ultralytics import settings
+    from aquavision.detection.reporting import archive_destination, publish_official_milestone, render_validation
     from aquavision.detection.training import PlannedPause, TrashCanTrainer
 
     hardware = environment(config)
@@ -123,14 +140,21 @@ def technical(args, config):
     run, work = args.run.resolve(), args.work.resolve()
     if work.is_relative_to(run) or run.is_relative_to(work):
         raise ValueError("Garder les données temporaires et les résultats dans deux dossiers distincts.")
-    if shutil.disk_usage(run.parent if run.parent.exists() else Path.cwd()).free < 512 * 1024**2:
-        raise OSError("Prévoir au moins 512 Mio libres pour les journaux et les checkpoints techniques.")
-    provenance = technical_provenance(config, args.batch, hardware)
+    if shutil.disk_usage(run.parent if run.parent.exists() else Path.cwd()).free < 768 * 1024**2:
+        raise OSError("Prévoir au moins 768 Mio libres pour les données de travail et les checkpoints.")
+    provenance = original_provenance(args, config, hardware)
+    official = provenance["scope"] == "official-original"
+    epochs = provenance["epochs"]
+    exports = args.exports.resolve() if official else None
+    if official and (exports.is_relative_to(run) or run.is_relative_to(exports) or exports.is_relative_to(work)):
+        raise ValueError("Placer les ZIP dans un dossier d’export distinct des données et du run.")
     if args.resume:
         if not run.is_dir() or read_json(run / "provenance.json") != provenance:
             raise ValueError("La reprise demande le même commit, gel, lot, poids COCO et environnement.")
         if (run / "summary.json").exists() and read_json(run / "summary.json")["status"] == "complete":
-            raise ValueError(f"Le run est terminé et protégé : {run}")
+            final = archive_destination(exports, run, epochs) if official else None
+            if final is None or final.with_suffix(".zip.sha256").is_file() and final.is_file():
+                raise ValueError(f"Le run est terminé et protégé : {run}")
     else:
         run.mkdir(parents=True, exist_ok=False)
         write_json(run / "provenance.json", provenance)
@@ -142,6 +166,11 @@ def technical(args, config):
         raise RuntimeError(f"Verrou présent {lock}. Confirmer l’arrêt du processus avant d’intervenir.") from error
     try:
         history = run_epochs(run, verify=True)
+        pause_after = args.until_epoch if official else config["technical"]["interrupt_after"] if args.pause else None
+        if official and history:
+            latest = history[-1]["epoch"]
+            if latest < epochs and pause_after <= latest:
+                raise ValueError(f"L’époque {latest} est déjà acquise. Indiquer une échéance ultérieure.")
         resume_weights = None
         if history:
             refresh_run(run, history)
@@ -152,9 +181,26 @@ def technical(args, config):
             ) or not checkpoint["optimizer"]["state"]:
                 raise ValueError("L’état du dernier checkpoint n’est pas reprenable.")
             del checkpoint
-        yaml, validation, audit = prepare_original(args.source, work, read_json(GENERATION), config)
+        yaml, validation, audit = prepare_original(args.source, work, read_json(GENERATION), config,
+                                                   example_count=6 if official else 0)
         write_json(run / "dataset-audit.json", audit)
-        epochs = provenance["epochs"]
+        if official:
+            examples_file = run / "validation-examples.json"
+            examples = audit["fixed_validation_examples"]
+            if examples_file.is_file() and read_json(examples_file) != examples:
+                raise ValueError("La sélection fixe de validation diffère de celle du run.")
+            write_json(examples_file, examples)
+
+            def export_boundary(saved):
+                current = saved[-1]["epoch"]
+                if current < epochs and current % CHECKPOINT_INTERVAL == 0:
+                    publish_official_milestone(run, provenance, saved, exports, status="checkpoint")
+
+            if history:
+                last = history[-1]["epoch"]
+                archive = archive_destination(exports, run, last)
+                if not archive.is_file() or not archive.with_suffix(".zip.sha256").is_file():
+                    export_boundary(history)
         if len(history) < epochs:
             options = {**provenance["settings"], "data": str(yaml), "epochs": epochs,
                        "seed": provenance["seed"], "device": "0", "task": "detect",
@@ -162,9 +208,10 @@ def technical(args, config):
                        "model": str(resume_weights or args.weights.resolve()),
                        "resume": str(resume_weights) if resume_weights else False}
             try:
-                trainer = TrashCanTrainer(options, pause_after=config["technical"]["interrupt_after"]
-                                          if args.pause else None, required_counts={"train": 5048, "val": 1082},
-                                          dataset_audit=audit)
+                trainer = TrashCanTrainer(options, pause_after=pause_after if pause_after != epochs else None,
+                                          required_counts={"train": 5048, "val": 1082},
+                                          dataset_audit=audit,
+                                          on_epoch_committed=export_boundary if official else None)
                 for key, value in provenance["settings"].items():
                     if getattr(trainer.args, key) != value:
                         raise ValueError(f"Argument YOLO modifié : {key}")
@@ -177,7 +224,13 @@ def technical(args, config):
             if checkpoint["epoch"] != row["epoch"] - 1 or not checkpoint["optimizer"]["state"]:
                 raise ValueError(f"Vérification de rechargement échouée pour {alias}.")
             del checkpoint
-        finish_technical(run, config, validation, history)
+        if official:
+            if len(history) == epochs:
+                render_validation(run, validation, config)
+                publish_official_milestone(run, provenance, history, exports, status="complete")
+            print(json.dumps(read_json(run / "summary.json"), indent=2, ensure_ascii=False), flush=True)
+        else:
+            finish_technical(run, config, validation, history)
     finally:
         lock.rmdir()
 
@@ -187,15 +240,21 @@ def main():
     stages = parser.add_subparsers(dest="stage", required=True)
     probe = stages.add_parser("kaggle-check")
     probe.add_argument("--weights", type=Path, required=True)
-    train = stages.add_parser("technical")
-    train.add_argument("--source", type=Path, required=True)
-    train.add_argument("--run", type=Path, required=True)
-    train.add_argument("--work", type=Path, required=True)
-    train.add_argument("--weights", type=Path, required=True)
+    shared = argparse.ArgumentParser(add_help=False)
+    for name in ("--source", "--run", "--work", "--weights"):
+        shared.add_argument(name, type=Path, required=True)
+    train = stages.add_parser("technical", parents=[shared])
     train.add_argument("--batch", type=int, choices=(16, 8), default=16)
     modes = train.add_mutually_exclusive_group()
     modes.add_argument("--pause", action="store_true")
     modes.add_argument("--resume", action="store_true")
+    official = stages.add_parser("official-original", parents=[shared])
+    official.set_defaults(batch=16)
+    official.add_argument("--seed", type=int, required=True)
+    official.add_argument("--until-epoch", type=int)
+    official.add_argument("--exports", type=Path, required=True)
+    official.add_argument("--approval", required=True)
+    official.add_argument("--resume", action="store_true")
     export = stages.add_parser("snapshot")
     export.add_argument("--run", type=Path, required=True)
     export.add_argument("--zip", type=Path, required=True)
@@ -219,7 +278,19 @@ def main():
     elif args.stage == "technical":
         if not re.fullmatch(r"tech-original-s42-[A-Za-z0-9][A-Za-z0-9_-]*", args.run.name):
             parser.error("Le dossier technique doit commencer par tech-original-s42-.")
-        technical(args, config)
+        train_original(args, config)
+    elif args.stage == "official-original":
+        if args.approval != OFFICIAL_APPROVAL:
+            parser.error("Attendre l’accord explicite avant le démarrage de la phase 5B.")
+        if args.seed not in config["seeds"] or not re.fullmatch(
+            rf"official-original-s{args.seed}-[A-Za-z0-9][A-Za-z0-9_-]*", args.run.name
+        ):
+            parser.error("Employer une graine 42, 43 ou 44 et son dossier official-original-s<GRAINE>-…")
+        if args.until_epoch is None:
+            args.until_epoch = config["official_epochs"]
+        if args.until_epoch not in range(CHECKPOINT_INTERVAL, config["official_epochs"] + 1, CHECKPOINT_INTERVAL):
+            parser.error("Choisir comme échéance 10, 20, 30, 40 ou 50.")
+        train_original(args, config)
     elif args.stage == "snapshot":
         print(f"Snapshot {args.zip} | SHA-256 {make_snapshot(args.run, args.zip)}")
     else:

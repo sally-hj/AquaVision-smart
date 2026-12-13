@@ -1,6 +1,6 @@
 # Phase 5A · Préparation et essai technique YOLO sur TrashCan
 
-**Implémentation 5A prête pour Kaggle.** Les quatre conditions restaurées ont été assemblées et vérifiées sur CPU. Le run Kaggle de deux époques reste à exécuter. La suite officielle attend un accord après examen de ses mesures.
+**Phase 5A clôturée.** Les quatre conditions restaurées ont été assemblées et vérifiées sur CPU. Le run technique Kaggle a atteint deux époques après une reprise. Les entraînements officiels préparés dans le [guide 5B](phase_05b.md) attendent l’accord de lancement.
 
 ## Exigences de la fiche
 
@@ -45,7 +45,7 @@ Le run technique dure deux époques avec validation à chaque époque. Le code s
 ## Stockage privé, calcul et reprise
 
 1. Préparer cinq entrées Kaggle **privées**, une par condition. Chaque racine a `images/{train,val,test}/`, `labels/{train,val,test}/` et `dataset.yaml`. Pour l’original, partir de `trashcan-fige-complet.zip`. Pour chaque dérivé, prendre les trois paquets vérifiés de cette méthode et extraire uniquement ses images, labels et métadonnées. Garder les archives du Mac comme sauvegarde. Conserver des versions d’entrées et des empreintes liées au plan et au gel. Fabriquer au besoin le YAML d’exécution avec la racine Kaggle réelle. Attacher seulement les entrées nécessaires à l’entraînement ou au lot d’évaluation. Les contrôles recoupent chemin, SHA, classe, ID, groupe et dimensions. [Données Kaggle](https://www.kaggle.com/docs/datasets)
-2. Utiliser un GPU CUDA gratuit de Kaggle. Chaque run entraîne 252 400 images-époques et valide 54 100 images-époques. À titre de dimensionnement, un débit train de 70 à 140 images/s implique 30 à 60 min pour le train seul. Prévoir provisoirement **11 à 24 h GPU** pour le programme complet avec validations, écritures et évaluations. Le résumé Kaggle projettera séparément le train et la validation des 15 runs à partir des deux époques observées. Vérifier alors le quota disponible. Les bootstrap se calculent en CPU à partir des prédictions exportées. [Accélérateurs et quotas Kaggle](https://www.kaggle.com/docs/notebooks)
+2. Utiliser un GPU CUDA gratuit de Kaggle. Chaque run entraîne 252 400 images-époques et valide 54 100 images-époques. Les mesures techniques de 205,424 s puis 63,413 s par époque produisent deux scénarios de planification, **13,8 à 28,0 h** pour les 15 entraînements avec validation. Le pipeline 5B mesure aussi la validation séparément. Consulter le budget détaillé et vérifier le quota disponible. Les bootstrap se calculent en CPU à partir des prédictions exportées. [Accélérateurs et quotas Kaggle](https://www.kaggle.com/docs/notebooks)
 3. Les archives dérivées observées occupent 7,177 Go et l’original compressé environ 0,185 Go. Prévoir 6 à 8 Go de travail en préparant une condition à la fois et en évitant les caches d’images. Prévoir initialement 1 à 3 Go durables pour 15 derniers checkpoints, 15 meilleurs et quelques instantanés, plus prédictions et journaux. Relever tailles et espace libre lors du premier run. Les sauvegardes restent sur le Mac et dans des versions Kaggle privées.
 4. L’essai sauvegarde chaque époque. Pour l’étape officielle, retenir le dernier snapshot, le meilleur selon la validation et des copies périodiques avec une rétention à préciser selon la mesure de taille. Garder configurations, provenance, métriques par époque et empreintes. Exporter un snapshot privé après un run ou à une pause avant échéance et vérifier que le téléchargement contient les sorties. Si la session disparaît, rattacher le snapshot, contrôler poids, paramètres, versions et SHA des données, copier le run dans `/kaggle/working` et reprendre depuis le dernier état complet qui conserve l’optimiseur et l’époque. Vérifier le calendrier et tester la reprise sur un essai technique avant les runs officiels. Conserver la distinction entre poids d’inférence et état de reprise. [Reprise Ultralytics](https://docs.ultralytics.com/modes/train) · [Sauvegarde de versions Kaggle](https://www.kaggle.com/docs/notebooks)
 
@@ -138,8 +138,41 @@ Transmettre les deux ZIP techniques et leurs SHA, ou au minimum `summary.json`, 
 
 ## Vérifications réalisées et points à observer
 
-L’assemblage des quatre conditions sur le Mac a vérifié 28 848 couples image/label depuis les 124 lots. Sur l’entrée originale, le script a vérifié 5 048 paires au train et 1 082 en validation. Le chargeur Ultralytics épinglé a retrouvé 4 152 et 947 boîtes, ainsi que 1 579 et 284 labels vides, respectivement. Les effectifs du test proviennent du manifeste figé dans l’essai. Le SHA du poids COCO a été recalculé. Un essai d’intégration CPU artificiel avec Ultralytics 8.3.228 a exécuté une époque, créé un ZIP, déplacé le run, repris à l’époque 2 et rechargé `best.pt` pour une prédiction. La suite CPU a compté 27 tests réussis et quatre tests historiques ignorés faute de checkout CycleGAN officiel déclaré. Le débit, la VRAM et les métriques TrashCan restent à mesurer dans Kaggle.
+L’assemblage des quatre conditions sur le Mac a vérifié 28 848 couples image/label depuis les 124 lots. Sur l’entrée originale, le script a vérifié 5 048 paires au train et 1 082 en validation. Le chargeur Ultralytics épinglé a retrouvé 4 152 et 947 boîtes, ainsi que 1 579 et 284 labels vides, respectivement. Les effectifs du test proviennent du manifeste figé dans l’essai. Le SHA du poids COCO a été recalculé. Un essai d’intégration CPU artificiel avec Ultralytics 8.3.228 a exécuté une époque, créé un ZIP, déplacé le run, repris à l’époque 2 et rechargé `best.pt` pour une prédiction. La suite CPU a compté 27 tests réussis et quatre tests historiques ignorés faute de checkout CycleGAN officiel déclaré. Les mesures obtenues dans Kaggle figurent au bilan ci-dessous.
 
 1. Pourquoi la validation reste-t-elle dans le même domaine que le train pour P2 ?
 2. Pourquoi désactiver les augmentations de couleur dans cette comparaison ?
 3. Que permet de récupérer le checkpoint de reprise en plus des poids du détecteur ?
+
+## Clôture 5A · Essai réel sur Tesla T4
+
+Le run `tech-original-s42-01` a utilisé le commit `a09cc03d45de2c5ddaff21b1a9701301e554dd16`, le lot 16, AMP et la graine 42. Le chargeur consigne bien 5 048 images et 4 152 boîtes au train, puis 1 082 images et 947 boîtes en validation. Le YAML d’exécution correspond au parcours de développement. Le test n’a pas servi à l’audit de détection.
+
+| Contrôle | Résultat |
+| --- | --- |
+| ZIP final | SHA-256 `569ae85dcf3ff422196b0bc5aa7eb1a123ad142f1b08dc9487ada39c5f1e65fd`, identique à la cellule 8. Les 17 membres indexés correspondent à leurs empreintes. |
+| ZIP de pause | SHA-256 recalculé `fce074f758bb8eac4935b4b529040be87c458992c9943fdea0a8ed29d4a347a6`. Les 8 membres indexés correspondent à leurs empreintes. La sortie transmise affichait deux fois l’empreinte du ZIP final. |
+| `best.pt` | Époque 1. SHA-256 `13ff43d399837774048e6dd61d7c2025b7018d3ce7b4ed05405b7779fda8e10b`. Le checkpoint de cette époque est identique dans les deux ZIP et a été rechargé sur CPU. |
+| `last.pt` | Époque 2. SHA-256 `0c6b4b8a020e28c5feeb9196c58f5fe2ffc6b4cf86ebeebad479d651c1760ad8`. Rechargé sur CPU avec poids, optimiseur, EMA, scheduler, scaler et états aléatoires. |
+
+La reprise commence à l’époque 2, avec 183 entrées d’état AdamW, un scheduler à l’indice 0 et une EMA à 316 mises à jour. À la fin, le scheduler est à l’indice 1 et l’EMA à 632. Le compteur des pas AdamW passe de 307 à 623. La première époque compte ainsi neuf mises à jour sautées au démarrage en AMP, cohérentes avec le scaler descendu à 128. La deuxième époque enregistre 316 pas supplémentaires avec une échelle stable. Les paramètres et états AdamW vérifiés sont finis et le nouveau journal 5B consignera ces compteurs à chaque époque.
+
+| Mesure Kaggle | Époque 1 | Époque 2 |
+| --- | ---: | ---: |
+| Pertes train box / cls / dfl | 1,38073 / 4,54496 / 1,34342 | 1,28594 / 2,65341 / 1,27084 |
+| Pertes validation box / cls / dfl | 1,83903 / 3,56187 / 1,78878 | 1,74208 / 3,54413 / 1,60588 |
+| mAP50–95 | 0,01703 | 0,01369 |
+| mAP50 | 0,03285 | 0,02535 |
+| Précision | 0,33770 | 0,46462 |
+| Rappel | 0,10886 | 0,06632 |
+| Durée train + validation | 205,424 s | 63,413 s |
+| Pic mémoire allouée | 1,951 Go | 1,950 Go |
+| Pic mémoire réservée | 2,525 Go | 2,624 Go |
+
+Les deux époques restent dans le warmup. La baisse des pertes ne garantit pas une hausse de l’AP ou du rappel. La précision et le rappel affichés par Ultralytics sont calculés au seuil qui maximise son F1 moyen sur la validation. Le seuil fixe de 0,25 sert au visuel et aux mesures futures prévues. L’époque 1 a le meilleur score de validation. Deux époques sur une seule graine suffisent pour vérifier le pipeline et la reprise. Les comparaisons scientifiques utiliseront les runs officiels. [Calcul des métriques Ultralytics](https://github.com/ultralytics/ultralytics/blob/v8.3.228/ultralytics/utils/metrics.py)
+
+Un recalcul indépendant des métriques d’inférence sur les 1 082 originaux de validation confirme le classement. En CPU FP32 autonome, la mAP50–95 est de 0,01652 puis 0,01378, et la mAP50 de 0,03207 puis 0,02550. La précision est de 0,33755 puis 0,46386, et le rappel de 0,10622 puis 0,06875. Le GPU Kaggle effectuait la validation pendant l’entraînement avec AMP. Les petits écarts sont compatibles avec cette différence de parcours. Les pertes ci-dessus proviennent des journaux signés et recoupés avec le CSV.
+
+Les six JPEG exportés proviennent du même groupe de validation. Le préfixe `train/` dans l’identifiant source vient de la partition officielle d’origine. Le manifeste figé indique `val` pour chacune des six images. Deux images ont un label vide et quatre contiennent chacune une boîte `trash_unknown_instance`. Aucune boîte n’est affichée au seuil 0,25, et une nouvelle prédiction CPU avec `best.pt` donne également zéro boîte sur ces six images. Cette planche montre surtout un objet peu contrasté répété dans le temps. Elle illustre le fonctionnement de l’export et une omission locale, avec une diversité limitée.
+
+Le lot 16 est retenu pour les trois graines. Le pic réservé représente 16,8 % des 15,636 Go de l’appareil. Les deux durées mesurées diffèrent d’un facteur 3,24. Le journal ne sépare pas la lecture, l’entraînement et la validation, ni n’établit la cause du premier passage plus lent. Le périmètre et les hypothèses de budget sont détaillés dans le [guide 5B](phase_05b.md).
