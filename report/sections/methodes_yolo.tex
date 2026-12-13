@@ -1,0 +1,32 @@
+\subsection{Protocole de détection des déchets}
+\label{sec:trashcan-detection}
+
+Le volet applicatif utilise YOLOv8n \cite{jocher2023yolov8} sous
+Ultralytics v8.3.228, initialisé depuis le même poids COCO de
+référence pour chaque expérience. Le train, la validation et le
+test conservent les partitions TrashCan figées et leurs 14 classes.
+Les images sont mises à l'échelle de manière proportionnelle et
+complétées par des marges sur une toile de $640\times640$ pixels.
+Le retournement horizontal de probabilité $0{,}5$ constitue la seule
+augmentation aléatoire. Les valeurs de couleur sont préservées lors
+du chargement afin de comparer les transformations étudiées.
+
+Le protocole P1 prévoit trois détecteurs entraînés sur les images
+originales, puis gelés pour les cinq conditions de test. P2 prévoit
+quatre réentraînements indépendants par graine, un par domaine restauré,
+avec validation et test dans ce domaine. Les deux protocoles partagent
+le même témoin original. La recette prévoit 50 époques, les graines
+42, 43 et 44, AdamW avec un taux initial de $10^{-3}$, un warmup de
+trois époques et une décroissance cosinus. Le lot commun sera fixé après
+le contrôle mémoire technique. Le meilleur checkpoint est sélectionné
+sur le maximum de mAP50--95 de validation.
+
+Les mesures finales prévues comprennent mAP50--95, mAP50, précision,
+rappel et F1, avec des résultats globaux et par classe. La variabilité
+sera décrite par moyenne et écart-type sur les trois graines, et les
+écarts de mAP50--95 par intervalles à 95\,\% issus d'un bootstrap
+apparié des groupes de séquences du test. Les seuils, le plan de
+comparaison et les checkpoints seront fixés avant l'évaluation.
+L'essai technique de deux époques sur les originaux sert à contrôler
+le fonctionnement et la reprise, et ses poids restent distincts des
+entraînements officiels.

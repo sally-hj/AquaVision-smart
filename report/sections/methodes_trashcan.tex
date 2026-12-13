@@ -1,0 +1,42 @@
+\subsection{Production et vérification des dérivés de TrashCan}
+\label{sec:trashcan-generation}
+
+Nous utilisons TrashCan 1.0 (taxonomie Instance, Hong et al.,
+images JAMSTEC/J-EDI). La répartition par séquences entières,
+figée avant la génération, comprend 5\,048 images d'entraînement,
+1\,082 de validation et 1\,082 de test. Les 312 groupes et 14 classes
+sont communs aux conditions expérimentales. Chaque image originale
+est associée à quatre dérivés, ce qui donne 28\,848 images restaurées.
+Le comparateur classique combine une balance des blancs Gray World
+(gains bornés à $[0{,}5;2]$ et moyenne de canal minimale de 1)
+et CLAHE sur le canal de luminance L de l'espace LAB
+(limite de contraste 2, grille $8\times 8$).
+
+Les variantes V1, V2 et V3 appliquent chacune le générateur $A\to B$
+CycleGAN sélectionné sur la validation UIEB, aux pas 11\,840, 8\,320
+et 8\,000, respectivement. Leur inférence s'effectue à la résolution
+native de TrashCan avec un prolongement miroir au multiple de
+quatre et son retrait exact après inférence. Un pilote sur 30 images
+de train et validation a montré que ce traitement réduit les raccords
+visibles par rapport à l'inférence par tuiles. Les sorties restent
+des PNG RGB de $480\times 270$ ou $480\times 360$ pixels, et les labels
+YOLO normalisés sont copiés à l'octet près depuis le gel.
+
+La production épinglée au commit \texttt{b2adf490e7b9} a été exécutée
+sur Kaggle. Les 124 lots répartis dans 12 archives ont ensuite été
+vérifiés sur CPU à partir du plan et du manifeste figé. L'audit a
+décodé chaque sortie et vérifié son empreinte, ses dimensions, son
+identifiant, son groupe, sa partition et l'intégrité de son label.
+La couverture vérifiée est complète pour les quatre méthodes.
+Les archives totalisent 7{,}177 Go. La somme des durées de
+transformation et d'encodage est de 44 min 30 s, hors transfert et
+archivage. Pour chacune des trois variantes CycleGAN, le pic
+d'allocation PyTorch journalisé sur Tesla T4 est de 119 Mio.
+Les archives, labels et manifestes détaillés sont conservés en privé.
+
+Ces contrôles établissent l'intégrité et la correspondance des données.
+Des trames, des zones sombres et des changements de contraste peuvent
+affecter la visibilité des objets. Le protocole applicatif évalue le
+décalage de domaine avec un détecteur gelé (P1) et l'effet de l'adaptation
+du détecteur à chaque domaine restauré (P2). Les mesures de détection
+seront rapportées séparément.

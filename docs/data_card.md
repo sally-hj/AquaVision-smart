@@ -1,11 +1,11 @@
 # Fiche de données AquaVision Smart
 
-**Statut** · Fiche préparée avant l'exécution sur archives réelles. Pour l'article, reporter les effectifs du run figé à partir de `resume.json`, `audit.json` et des manifestes. Les nombres ci-dessous décrivent les sources publiées.
+**Statut** · Sources et partitions figées. Les effectifs de production TrashCan ont été vérifiés sur les archives du 13 décembre 2026.
 
 | Jeu et source | Version et effectif publié | Usage |
 | --- | --- | --- |
 | [UIEB, Li et al.](https://li-chongyi.github.io/proj_benchmark.html) | Sous-ensemble de 890 images brutes et 890 références. Les 60 images difficiles sans référence sont hors de cette préparation. | Restauration. Deux domaines disjoints dans le train. Paires entières en validation et test. |
-| [TrashCan, Hong et al., images JAMSTEC/J-EDI](https://irvlab.cs.umn.edu/resources/trashcan) | 1.0, 7 212 images annoncées. Instance et Material sont deux taxonomies. Instance est la proposition de préparation. | Détection. Images et annotations COCO, conversion des boîtes retenues en labels YOLO multiclasses. |
+| [TrashCan, Hong et al., images JAMSTEC/J-EDI](https://irvlab.cs.umn.edu/resources/trashcan) | 1.0, 7 212 images. Taxonomie Instance retenue. | Détection. Images et annotations COCO, conversion des boîtes retenues en labels YOLO multiclasses. |
 
 ## Unité, transformations et limites
 
@@ -16,4 +16,15 @@
 
 ## Dérivés TrashCan Instance de phase 4
 
-Le gel comporte 7 212 images, dont 5 048 au train, 1 082 en validation et 1 082 au test, avec 14 classes et 312 groupes. Le pilote utilise 30 sources train/validation. Les dérivés prévus gardent leur identifiant, leur séquence, leur partition, leurs dimensions et leur label YOLO. Les formats sources sont 480 × 270 et 480 × 360. Les sorties sont des PNG RGB et les ZIP contiennent les labels d’origine, la provenance du plan et les empreintes. Le pilote compare fusion par tuiles et sortie native, avec un contrôle visuel des petits objets. Les lots validés restent dans un stockage privé sur le Mac ou Kaggle. Le test applicatif et le nombre final de dérivés seront documentés après exécution autorisée. [Guide de phase 4](phases/phase_04.md)
+Le gel comporte 7 212 images et 6 006 boîtes pour 14 classes. Les 312 groupes sont disjoints, avec 152 groupes au train, 81 en validation et 79 au test. Les 2 150 images sans objet retenu conservent un label vide. Les 14 classes figurent dans chaque partition, avec des effectifs très inégaux. Pour `trash_cup`, le train compte 14 boîtes d’un seul groupe et le test 37 boîtes de deux groupes.
+
+| Partition | Sources | PNG par méthode | Total des quatre dérivés |
+| --- | ---: | ---: | ---: |
+| Train | 5 048 | 5 048 | 20 192 |
+| Validation | 1 082 | 1 082 | 4 328 |
+| Test | 1 082 | 1 082 | 4 328 |
+| Total | 7 212 | 7 212 | 28 848 |
+
+Le classique applique Gray World et CLAHE sur la luminance. V1, V2 et V3 appliquent leurs générateurs A→B sélectionnés sur validation UIEB. L’inférence en géométrie native utilise un padding miroir au multiple de quatre, retiré avant l’enregistrement. Par méthode, 3 967 PNG RGB mesurent 480 × 270 et 3 245 mesurent 480 × 360. Les 28 848 sorties conservent leur identifiant, leur groupe, leur partition et les octets de leur label figé. Un même dérivé de test servira à P1 et P2.
+
+Les 12 archives groupées de 7,177 Go contiennent 124 lots. Le contrôle CPU compare les empreintes des lots et des PNG, décode les sorties, vérifie les boîtes et recoupe les correspondances avec les originaux. Les trois poids ont été vérifiés par SHA-256. Les limites incluent les artefacts visuels du pilote, les classes présentes dans peu de séquences et l’absence de métriques YOLO à ce stade. Les données et manifestes détaillés restent sur le Mac et sur des espaces Kaggle privés autorisés. [Vérification et provenance](phases/phase_04.md#phase-4d--vérification-locale-et-clôture)
