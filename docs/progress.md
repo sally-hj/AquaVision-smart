@@ -104,8 +104,13 @@
 
 - L’utilisateur a produit les quatre méthodes sur Kaggle. Le 13 décembre 2026, l’audit CPU du Mac a vérifié les 12 archives groupées, les SHA des 124 lots et des trois poids, puis les 28 848 PNG natifs et leurs labels. La commande `inventory` du commit de production confirme zéro lot manquant. Les livrables privés et la section IEEE sont prêts. **Phase 4 clôturée.** [Bilan 4D](phases/phase_04.md#phase-4d--vérification-locale-et-clôture)
 
-## Phase 5A — Essai technique préparé
+## Phase 5A — Essai technique clôturé
 
 - L’utilisateur a validé le passage à la phase 5A et le budget officiel de 50 époques pour YOLOv8n. Les trois graines, les 15 entraînements et les 27 futures évaluations sont inscrits dans le plan. Le notebook technique est limité aux deux époques sur les originaux.
 - Vérification CPU réelle des 6 130 couples originaux de train et validation, et des 28 848 couples dérivés assemblés depuis les 124 lots. Le SHA-256 du poids COCO épinglé a été vérifié. Un essai CPU avec images artificielles et Ultralytics 8.3.228 a sauvegardé la première époque, restauré le run à un autre emplacement, terminé la seconde et rechargé le meilleur poids pour une prédiction.
-- La validation technique sur le GPU Kaggle, les mesures VRAM et le temps réel restent à obtenir. Les entraînements officiels et l’évaluation du test TrashCan attendent l’accord après examen de l’essai. [Guide de phase 5A](phases/phase_05.md)
+- Essai Kaggle réel terminé sur Tesla T4 après reprise à l’époque 2. ZIP final et pause, checkpoints, journaux, pertes et prédictions vérifiés. Le recalcul CPU sur les 1 082 images de validation confirme le classement en mAP50–95 des deux époques. La meilleure époque est la première à 0,01703 sur Kaggle. Les temps mesurés sont 205,424 s et 63,413 s, le pic de mémoire réservée 2,624 Go. **Lot 16 confirmé et phase 5A clôturée.** [Bilan technique](phases/phase_05.md#clôture-5a--essai-réel-sur-tesla-t4)
+
+## Phase 5B — Graine 42 autorisée
+
+- L’utilisateur a validé le lot 16, le protocole officiel et le passage à la graine 42. Le notebook prépare un run continu de 50 époques sur les originaux, avec export vérifié à 10, 20, 30, 40 et 50. La validation sélectionne le meilleur poids. Les six exemples couvrent six groupes et dix classes annotées.
+- Les jalons, les exports, la reprise et les panneaux ont été vérifiés en CPU artificiel. Les poids finaux y sont identiques entre le run continu et le run repris. Le lancement réel revient à l’utilisateur dans Kaggle. Les graines 43 et 44 attendent la revue du premier run. Le test reste réservé à l’évaluation finale. [Guide de phase 5B](phases/phase_05b.md)
