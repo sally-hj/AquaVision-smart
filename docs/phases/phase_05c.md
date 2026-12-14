@@ -1,5 +1,7 @@
 # Phase 5C · Détecteurs P2 sur les quatre restaurations
 
+Les trois détecteurs P1 ont passé la [vérification de clôture](phase_05b.md#bilan-final-des-trois-graines-p1). Lancer d’abord le classique avec le dataset privé `aquavision-trashcan-p2-classic` et le SHA du commit publiant le notebook avec suivi global. Les trois runs classic sont indépendants des poids entraînés en P1. L’[audit de développement](phase_05b_audit_trashcan.md) et les pilotes Mosaic et Freeze10 motivent la conservation de la recette officielle.
+
 Le témoin original est partagé avec P1. Pour chaque domaine restauré, trois instances YOLOv8n repartent du même fichier COCO et d’un optimiseur neuf, aux graines 42, 43 et 44. Les 12 runs utilisent la recette P1 épinglée. Chaque modèle voit les 5 048 images du train et les 1 082 images de validation de son domaine. Les mêmes identifiants, labels et séquences servent dans les cinq conditions. Le choix de `best.pt` suit la mAP50–95 sur la validation du domaine, avec la première époque en cas d’égalité.
 
 ## Transférer du Mac vers Kaggle
@@ -35,6 +37,26 @@ done
 Importer [05c_yolo_p2_kaggle.ipynb](../../notebooks/05c_yolo_p2_kaggle.ipynb) dans un espace privé, activer une T4 et Internet. En cellule 1, coller le commit publié, garder `GRAINES = [42, 43, 44]` et `SERIE = "01"`. Choisir `CONDITION = "classic"`, `"V1"`, `"V2"` ou `"V3"`, et affecter à `SOURCE` le chemin exact de l’entrée correspondante affichée dans Kaggle. Exécuter les cellules 1 à 3, puis la 4 avec `REPRISE = {}` pour un lancement neuf. En cellule 5, saisir `APPROBATION = "AUTORISER_PHASE_5B"` et exécuter. La cellule 6 liste les exports finaux vérifiés. La validation commence après vérification des images et labels du domaine.
 
 Le suivi et la reprise utilisent [la même procédure que P1](phase_05b.md#suite-officielle-sur-kaggle--graines-43-et-44). Les ZIP sont dans `/kaggle/working/aquavision-phase05-officielle/exports/<condition>/`. Télécharger les jalons et leurs SHA-256 sur le Mac pendant chaque session. Pour libérer une session entre méthodes, vérifier la présence locale des trois ZIP finaux, de leurs SHA, des rapports de contrôle et des journaux avant de l’arrêter.
+
+La cellule 5 lance les graines 42, 43 puis 44. Le contrôleur vérifie le ZIP et les poids de chaque graine avant de passer à la suivante. Le verrou de série protège les lancements dans le même espace `/kaggle/working` et le trainer protège chaque run. Maintenir une seule session d’entraînement active par série. Dans Output, ouvrir `aquavision-phase05-officielle/progression-<condition>-01.json` pour le pourcentage des 150 époques, le numéro de graine, l’époque, la phase et le temps restant estimé pour les époques. Les exports et l’inférence du diagnostic ajoutent du temps. La cellule 7 lit l’état indépendamment de la cellule de lancement lorsque le noyau est disponible.
+
+Dans la même session, réexécuter la cellule 5 après arrêt confirmé avec `REPRISE = {}`. Après perte de session, rattacher les ZIP finaux déjà terminés et le dernier jalon du run interrompu. Garder le même commit, les mêmes graines et la même série. En cellule 4, indiquer les chemins et SHA, par exemple `REPRISE = {42: ("/kaggle/input/.../official-classic-s42-01-epoque-050.zip", "<SHA>"), 43: ("/kaggle/input/.../official-classic-s43-01-epoque-020.zip", "<SHA>")}`. La cellule 5 vérifie et saute l’entraînement 42, restaure 43 et démarre 44 après vérification de 43. Les ZIP non téléchargés restent dépendants de la session Kaggle. La provenance de reprise exige le même environnement logiciel et matériel.
+
+La cellule 6 regroupe les trois scores, les courbes, les panneaux fixes, les rapports `generalisation.json` et les liens des ZIP finaux. Les résultats légers se trouvent sous `bilans/official-<condition>-s<graine>-01/`. Télécharger ces rapports, les trois ZIP finaux avec leurs SHA et les fichiers de contrôle en fin de session.
+
+## Suivi commun du surapprentissage
+
+Pour chaque graine, appliquer le même évaluateur Ultralytics 8.3.228 en FP32 aux poids EMA de `best.pt` et `last.pt`. Les deux passages couvrent séparément les **602 originaux du train sélectionnés par groupe** (au plus quatre vues dans chacun des 152 groupes, graine 42) et les **1 082 images de validation** (81 groupes). Pour P2, utiliser exactement les mêmes identifiants dans la restauration correspondante. Les seuils AP sont ceux du protocole. Le diagnostic mesure mAP50–95, mAP50, précision et rappel, ainsi que les écarts de mAP50–95 train moins validation et validation dernière moins meilleure époque. Les courbes natives d’entraînement restent archivées. Les mesures FP32 décrivent la généralisation et servent à l’analyse, tandis que la mAP50–95 de validation native a déjà sélectionné le poids.
+
+Le notebook exécute ce diagnostic en GPU FP32 sur chaque run P2 après contrôle du ZIP. Le même script peut traiter les trois références P1 sans réentraînement. Pour les comparer aux diagnostics P2, utiliser un environnement Kaggle GPU identique et répéter la commande pour chaque ZIP final original, avec son SHA-256. Le script peut aussi servir sur CPU en indiquant `--device cpu`, avec l’appareil consigné dans le résultat.
+
+```sh
+PYTHONPATH=src python scripts/audit_yolo_generalization.py \
+  --archive /chemin/official-original-s42-01-epoque-050.zip \
+  --sha256 4a3fbb3caa37eea43d60b61c783271ae427b1f17aa3242cbc9a4c40623b4a4de \
+  --source /chemin/trashcan-fige-complet.zip --work /chemin/dev-original \
+  --output /chemin/generalisation-original-s42.json --device 0
+```
 
 ## Évaluation finale à préparer après entraînement
 

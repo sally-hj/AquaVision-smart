@@ -52,10 +52,12 @@ La vérification 4D est terminée. Le dossier privé `data/processed/phase_04d-8
 
 ## Checklist de conformité · phase 5 et remise
 
+- [x] Audit complémentaire des séquences et pilotes Mosaic et Freeze10 documentés et conservés hors Git. Les poids Freeze10 restent à joindre à l’archive légère si disponibles. [Dossier d’audit](phases/phase_05b_audit_trashcan.md)
+
 - [x] Code source, provenance, paramètres épinglés et notebooks d’entraînement P1/P2 documentés. Publier la révision du code et conserver son SHA complet. [Guides P1](phases/phase_05b.md) et [P2](phases/phase_05c.md)
 - [x] Données initiales et dérivés documentés avec manifeste, métadonnées, README, data card et empreintes. Conserver les données en privé et respecter les conditions indiquées par les sources. [Fiche de données](data_card.md)
-- [x] Poids et configuration du run officiel graine 42 sauvegardés. Pilote Mosaic négatif archivé avec checkpoints, figures et résumé. [Bilan du pilote](phases/phase_05b_mosaic.md)
-- [ ] Archiver les 14 runs restants avec leurs ZIP finaux, SHA-256, poids, paramètres et journaux. Totaliser le temps GPU réellement consommé, en distinguant l’entraînement avec validation, les essais et les évaluations.
+- [x] Trois runs P1 terminés, ZIP finaux, poids, paramètres, journaux et SHA-256 vérifiés. Temps d’entraînement et validation mesuré sur T4 de 2 h 24 min 17 s. Pilote Mosaic négatif archivé. [Audit P1](phases/phase_05b.md#bilan-final-des-trois-graines-p1) · [Bilan du pilote](phases/phase_05b_mosaic.md)
+- [ ] Archiver les 12 runs P2 avec leurs ZIP finaux, SHA-256, poids, paramètres et journaux. Totaliser le temps GPU réellement consommé, en distinguant l’entraînement avec validation, les essais et les évaluations.
 - [ ] Signer le plan et le jeu de checkpoints avant l’évaluation TrashCan. Produire les analyses P1/P2 et par classe, les statistiques par graine et par séquence, les ablations V1/V2/V3 et les figures légendées. Documenter le test UIEB déjà consulté et la graine unique CycleGAN.
 - [x] Déclarer le code réutilisé, ses versions et licences, et l’assistance IA. [Provenance du README](../README.md#provenance)
 - [ ] Attribuer et faire relire les contributions réelles de chaque membre. Vérifier les licences, les crédits JAMSTEC et les modalités de remise des données restreintes.

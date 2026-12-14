@@ -45,13 +45,55 @@ réservée était de 2{,}624 Go. Les époques, validation incluse, ont duré
 puis 0{,}01369. Les mesures techniques et les poids de cet essai sont
 archivés séparément des expériences officielles.
 
-\subsubsection{Généralisation du témoin et pilote Mosaic}
+\subsubsection{Validation des trois détecteurs P1}
 
-Le témoin original de graine 42 a terminé 50 époques en
-48 min 44 s d'entraînement et de validation sur Tesla T4.
-La mAP50--95 de validation pendant l'entraînement atteint
-5,864~\% à l'époque 25 puis 4,114~\% à l'époque 50,
-tandis que les pertes de train diminuent. Le pilote Mosaic
+Les graines 42, 43 et 44 terminent chacune 50 époques sur
+Tesla T4. Les trois runs partagent les poids COCO initiaux,
+les hyperparamètres, les 5\,048 images d'entraînement et
+les 1\,082 images de validation originales. Le tableau
+\ref{tab:p1-validation} rapporte les métriques à l'époque
+du meilleur checkpoint selon la mAP50--95. Les durées
+incluent l'entraînement et la validation, pour un cumul
+mesuré de 2 h 24 min 17 s. Précision et rappel utilisent
+le seuil de fonctionnement choisi par Ultralytics sur
+le F1 moyen de validation. Les écarts-types sont calculés
+sur les trois graines avec le dénominateur $n-1$.
+
+\begin{table*}[t]
+\centering
+\caption{Validation des trois détecteurs P1 sur les originaux au meilleur checkpoint. Les métriques sont en pourcentage et les écarts-types associés en points de pourcentage.}
+\label{tab:p1-validation}
+\begin{tabular}{lrrrrrr}
+\hline
+Graine & Époque & mAP50 & mAP50--95 & Précision & Rappel & Durée (s) \\
+\hline
+42 & 25 & 10,343 & 5,864 & 17,785 & 13,367 & 2\,924,154 \\
+43 & 28 & 6,689 & 4,312 & 8,622 & 10,274 & 2\,897,429 \\
+44 & 16 & 7,271 & 4,715 & 6,140 & 10,661 & 2\,835,216 \\
+Moy. et écart-type & $23,00\pm6,24$ & $8,101\pm1,963$ &
+$4,964\pm0,805$ & $10,849\pm6,134$ & $11,434\pm1,685$ &
+$2\,885,600\pm45,634$ \\
+\hline
+\end{tabular}
+\end{table*}
+
+À l'époque 50, les mAP50--95 de validation des trois
+graines atteignent respectivement 4,114~\%, 2,873~\%
+et 3,225~\%. La baisse après les maxima de validation,
+en parallèle de la baisse des pertes de train et de la
+hausse de la perte de classification en validation,
+est compatible avec du surapprentissage. Les six
+exemples fixes de validation montrent plusieurs
+omissions communes au seuil de 0,25. Un récipient est
+assimilé à la classe \texttt{trash\_unknown\_instance}
+par les trois modèles. L'inférence CPU sur ces six vues
+confirme les comptes de boîtes des planches exportées.
+Cette revue illustre des erreurs de validation avant
+l'évaluation applicative finale.
+
+\subsubsection{Pilote Mosaic}
+
+Le pilote Mosaic
 ajoute l'assemblage aléatoire de quatre vues au train avec une
 probabilité de 0,5. Les deux checkpoints exacts de l'époque
 25 sont évalués avec le même évaluateur sur les 1\,082
@@ -75,6 +117,55 @@ seule graine. Il n'a satisfait aucun des trois critères de
 décision préétablis et s'est arrêté à l'époque 25. Le protocole
 officiel conserve la référence YOLOv8n, avec le retournement
 horizontal comme seule augmentation.
+
+\subsubsection{Redondance de TrashCan et contrôle Freeze10}
+
+Sur les partitions de développement, les 5\,048 images
+d'entraînement et 1\,082 de validation couvrent respectivement
+152 et 81 vidéos. Les identifiants vidéo et les empreintes
+exactes des fichiers et pixels RGB sont disjoints. Sur des
+vignettes RGB centrales de $32\times16$, 93,62~\% des vues
+d'entraînement ont leur plus proche voisin dans leur propre
+vidéo, après exclusion de l'image elle-même. Parmi les vues
+annotées, 88,82~\% partagent au moins une classe avec ce
+voisin, contre 21,04~\% lorsqu'il doit venir d'une autre
+vidéo. Le voisinage RGB est sensible au fond et à
+l'éclairage. Il documente la redondance des images et
+complète le contrôle de fuite en espace de caractéristiques.
+
+Huit classes sur quatorze apparaissent dans au plus cinq
+vidéos d'entraînement. Les quatorze occurrences de
+\texttt{trash\_cup} du train sont toutes dans une même vidéo.
+La distance de variation totale entre les distributions de
+classes des boîtes du train et de validation atteint 0,220.
+Par exemple, \texttt{trash\_rope} passe de 0,82~\% à 7,39~\%
+des boîtes. Les fréquences de classes, la redondance
+temporelle et les différences entre scènes peuvent contribuer
+au défaut de généralisation. Cette analyse ne permet pas
+d'isoler leur contribution respective.
+
+Le pilote Freeze10 (graine 42) gèle les dix premiers blocs
+pendant 50 époques. Les meilleurs checkpoints du témoin et
+de Freeze10, aux époques 25 et 15, donnent en FP32
+5,92~\% et 4,92~\% de mAP50--95 en validation, soit
+$-1,00$ point (IC95 de $-3,97$ à $+0,98$ par bootstrap
+apparié de 81 séquences). Le rappel micro à confiance 0,25
+et IoU 0,50 passe de 17,00~\% à 14,47~\%. Sur les 602
+mêmes vues du train, la mAP50--95 passe de 90,33~\% à
+85,20~\%. Les confusions de classe et les omissions persistent
+sur les exemples de validation. Les journaux et les résultats
+agrégés du pilote sont vérifiables, avec des empreintes
+déclarées pour ses poids absents du bilan léger.
+Freeze10 et Mosaic sont des analyses de développement sur
+une seule graine. Les comparaisons officielles conservent
+YOLOv8n sans gel supplémentaire et sans Mosaic.
+
+Le suivi commun évalue les poids EMA du meilleur et du
+dernier checkpoint en FP32, sur les mêmes 602 identifiants
+du train échantillonnés par groupe et les 1\,082 identifiants
+de validation dans chaque domaine. Les écarts entre train
+et validation et entre les deux checkpoints sont rapportés
+séparément des performances finales sur le test.
 
 \subsubsection{Portée de l'évaluation}
 

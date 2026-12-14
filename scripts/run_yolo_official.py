@@ -4,13 +4,16 @@ import argparse
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from threading import Event, Thread
 
 from aquavision.data.preparation import write_json
 from aquavision.detection.checkpoints import best_epoch, read_json, restore_snapshot, run_epochs
 from aquavision.detection.reporting import archive_destination
+from aquavision.detection.series import progress_point, publish_progress, series_lock
 from aquavision.generation.trashcan import METHODS
 from train_yolo import CONFIG, OFFICIAL_APPROVAL
 
@@ -66,9 +69,10 @@ def verify_final(run, recipe):
     return summary
 
 
-def train(command, logfile):
+def train(command, logfile, lock_fd):
     with logfile.open("a", encoding="utf-8") as stream, subprocess.Popen(
         [str(arg) for arg in command], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1,
+        pass_fds=(lock_fd,),
     ) as process:
         for line in process.stdout:
             stream.write(line)
@@ -79,8 +83,33 @@ def train(command, logfile):
             raise subprocess.CalledProcessError(process.returncode, command)
 
 
-def one_run(args, seed, attached, recipe, pins, commit):
-    run = args.base / "runs" / f"official-{args.condition}-s{seed}-{args.series}"
+def run_name(args, seed):
+    return f"official-{args.condition}-s{seed}-{args.series}"
+
+
+def collect_final(args, seed, checked, archive, digest, recipe, stage, lock_fd):
+    stage["phase"] = "verification"
+    summary = verify_final(checked, recipe)
+    view = args.base / "bilans" / run_name(args, seed)
+    view.mkdir(parents=True, exist_ok=True)
+    for name in ("summary.json", "results.csv", "curves.png", "validation-visuals.json"):
+        shutil.copyfile(checked / name, view / name)
+    shutil.copytree(checked / "validation-predictions", view / "validation-predictions", dirs_exist_ok=True)
+    publish_progress(view / "archive.json", {"path": str(archive), "sha256": digest})
+    if args.diagnostic:
+        stage["phase"] = "diagnostic"
+        result = view / "generalisation.json"
+        cached = read_json(result) if result.is_file() else {}
+        cached_weights = {f"{name}.pt": row.get("sha256") for name, row in cached.get("checkpoints", {}).items()}
+        if cached.get("protocol") != "train-602-val-1082-fp32" or cached_weights != summary["verified_checkpoints_sha256"]:
+            train([sys.executable, ROOT / "scripts/audit_yolo_generalization.py", "--run", checked,
+                   "--source", args.source, "--work", args.base / "data" / args.condition,
+                   "--output", result, "--device", "0"], args.base / f"{run_name(args, seed)}.log", lock_fd)
+    return summary
+
+
+def one_run(args, seed, attached, recipe, pins, commit, stage, lock_fd):
+    run = args.base / "runs" / run_name(args, seed)
     exports = args.base / "exports" / args.condition
     final = archive_destination(exports, run, recipe["official_epochs"])
     sidecar = final.with_suffix(".zip.sha256")
@@ -89,8 +118,9 @@ def one_run(args, seed, attached, recipe, pins, commit):
     if final.is_file() and sidecar.is_file():
         with TemporaryDirectory(dir=args.base) as folder:
             checked = Path(folder) / "controle"
-            verify_export(final, sidecar.read_text().split()[0], checked, *identity)
-            return verify_final(checked, recipe)
+            digest = sidecar.read_text().split()[0]
+            verify_export(final, digest, checked, *identity)
+            return collect_final(args, seed, checked, final, digest, recipe, stage, lock_fd)
     if attached:
         archive, digest = attached
         if run.exists():
@@ -99,7 +129,7 @@ def one_run(args, seed, attached, recipe, pins, commit):
             checked = Path(folder) / "controle"
             epoch = verify_export(archive, digest, checked, *identity)
             if epoch == recipe["official_epochs"]:
-                return verify_final(checked, recipe)
+                return collect_final(args, seed, checked, archive, digest, recipe, stage, lock_fd)
             run.parent.mkdir(parents=True, exist_ok=True)
             checked.rename(run)
     command = [sys.executable, ROOT / "scripts/train_yolo.py", scope, "--source", args.source,
@@ -111,11 +141,64 @@ def one_run(args, seed, attached, recipe, pins, commit):
     if run.exists():
         command.append("--resume")
     print(f"Graine {seed} · suivi {run / 'progression.json'}", flush=True)
-    train(command, args.base / f"{run.name}.log")
+    stage["phase"] = "train"
+    train(command, args.base / f"{run.name}.log", lock_fd)
     with TemporaryDirectory(dir=args.base) as folder:
         checked = Path(folder) / "controle"
-        verify_export(final, sidecar.read_text().split()[0], checked, *identity)
-        return verify_final(checked, recipe)
+        digest = sidecar.read_text().split()[0]
+        verify_export(final, digest, checked, *identity)
+        return collect_final(args, seed, checked, final, digest, recipe, stage, lock_fd)
+
+
+def run_series(args, resumptions, recipe, pins, commit, lock_fd):
+    progress = args.base / f"progression-{args.condition}-{args.series}.json"
+    complete = {}
+    epochs = recipe["official_epochs"]
+    for seed in args.seeds:
+        stage = {"phase": "preparation"}
+        stop = Event()
+        point_path = args.base / "runs" / run_name(args, seed) / "progression.json"
+        rate = (sum(item["measured_seconds_train_and_validation"] for item in complete.values()) /
+                (len(complete) * epochs)) if complete else None
+
+        def update(phase=None):
+            point = read_json(point_path) if point_path.is_file() else {}
+            current_phase = phase or stage["phase"]
+            if current_phase == "train":
+                current_phase = point.get("status", "train")
+            if current_phase in ("verification", "diagnostic"):
+                point.update(completed_epochs=epochs, epoch=epochs, remaining_seconds=0)
+            info = progress_point(args.condition, args.seeds, epochs, complete, seed, current_phase, point, rate)
+            publish_progress(progress, info)
+            eta = info["remaining_epoch_seconds_estimate"]
+            segments = int(info["overall_percent"] / 5)
+            bar = "█" * segments + "░" * (20 - segments)
+            eta_text = f"{eta // 60} min {eta % 60:02} s" if eta is not None else "calcul en cours"
+            print(f"{args.condition} · graine {seed} · époque {info['epoch'] or '–'}/{epochs} · "
+                  f"{bar} {info['overall_percent']:.1f} % · {current_phase} · reste {eta_text}", flush=True)
+
+        def monitor():
+            while not stop.wait(15):
+                update()
+
+        update()
+        pulse = Thread(target=monitor, daemon=True)
+        pulse.start()
+        try:
+            summary = one_run(args, seed, resumptions.get(seed), recipe, pins, commit, stage, lock_fd)
+        except BaseException:
+            stop.set()
+            pulse.join()
+            update("interrompu")
+            raise
+        finally:
+            stop.set()
+            pulse.join()
+        complete[seed] = summary
+        write_json(args.base / f"controle-{args.condition}-s{seed}-{args.series}.json", summary)
+        print(json.dumps(summary, indent=2, ensure_ascii=False), flush=True)
+    publish_progress(progress, progress_point(args.condition, args.seeds, epochs, complete, None, "complete", {}))
+    print(f"{args.condition} · 100 % · graines vérifiées {list(complete)}", flush=True)
 
 
 def main():
@@ -127,6 +210,7 @@ def main():
         parser.add_argument(f"--{name}", type=Path, required=True)
     parser.add_argument("--resume-zip", nargs=3, action="append", default=[], metavar=("SEED", "ZIP", "SHA256"))
     parser.add_argument("--approval", required=True)
+    parser.add_argument("--diagnostic", action="store_true")
     args = parser.parse_args()
     seeds = {43, 44} if args.condition == "original" else {42, 43, 44}
     if (args.approval != OFFICIAL_APPROVAL or not set(args.seeds) <= seeds
@@ -142,10 +226,8 @@ def main():
     recipe, pins = read_json(CONFIG), read_json(CONFIG.with_name("phase_05_official.json"))
     commit = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip()
     args.base.mkdir(parents=True, exist_ok=True)
-    for seed in args.seeds:
-        summary = one_run(args, seed, resumptions.get(seed), recipe, pins, commit)
-        write_json(args.base / f"controle-{args.condition}-s{seed}-{args.series}.json", summary)
-        print(json.dumps(summary, indent=2, ensure_ascii=False), flush=True)
+    with series_lock(args.base) as lock_fd:
+        run_series(args, resumptions, recipe, pins, commit, lock_fd)
 
 
 if __name__ == "__main__":

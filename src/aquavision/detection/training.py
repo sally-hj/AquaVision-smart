@@ -172,6 +172,7 @@ class TrashCanTrainer(DetectionTrainer):
                 "epoch": self.epoch + 1, "completed_epochs": completed,
                 "budget_epochs": self.epochs, "stop_epoch": target, "batch": self.batches_seen,
                 "batches_per_epoch": len(self.train_loader), "remaining_seconds": round(remaining) if remaining is not None else None,
+                "seconds_per_epoch": self.seconds_per_epoch,
                 "last_validation": {k: v for k, v in latest["metrics"].items() if k.startswith("metrics/")}
                 if latest else {}}
         if row:
