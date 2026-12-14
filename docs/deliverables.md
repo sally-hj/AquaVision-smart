@@ -49,3 +49,14 @@ Le périmètre de production approuvé prévoit les 28 848 dérivés. Archiver l
 Avant de clore 4C, vérifier 28 848 images et zéro lot manquant, puis remettre l’inventaire, la fiche du dérivé, le manifeste et les trois fichiers de plan. Utiliser les paquets de transport pour archiver sur le Mac et leurs lots intérieurs pour les reprises ou l’assemblage par méthode. [Validation et contrôle final 4C](phases/phase_04.md#plan-4c-vérifié-et-lancement-autorisé)
 
 La vérification 4D est terminée. Le dossier privé `data/processed/phase_04d-84d8b81d/` contient l’inventaire, le manifeste, la fiche de données et le rapport de vérification. Conserver ces fichiers avec les 12 archives groupées, le ZIP source et les trois fichiers du plan. Le dossier du dépôt est exclu de Git. Présenter l’inventaire, la fiche et les chiffres agrégés pour la remise. Le partage des archives et des poids reste à traiter selon les droits des données. [Section IEEE TrashCan](../report/sections/methodes_trashcan.tex)
+
+## Checklist de conformité · phase 5 et remise
+
+- [x] Code source, provenance, paramètres épinglés et notebooks d’entraînement P1/P2 documentés. Publier la révision du code et conserver son SHA complet. [Guides P1](phases/phase_05b.md) et [P2](phases/phase_05c.md)
+- [x] Données initiales et dérivés documentés avec manifeste, métadonnées, README, data card et empreintes. Conserver les données en privé et respecter les conditions indiquées par les sources. [Fiche de données](data_card.md)
+- [x] Poids et configuration du run officiel graine 42 sauvegardés. Pilote Mosaic négatif archivé avec checkpoints, figures et résumé. [Bilan du pilote](phases/phase_05b_mosaic.md)
+- [ ] Archiver les 14 runs restants avec leurs ZIP finaux, SHA-256, poids, paramètres et journaux. Totaliser le temps GPU réellement consommé, en distinguant l’entraînement avec validation, les essais et les évaluations.
+- [ ] Signer le plan et le jeu de checkpoints avant l’évaluation TrashCan. Produire les analyses P1/P2 et par classe, les statistiques par graine et par séquence, les ablations V1/V2/V3 et les figures légendées. Documenter le test UIEB déjà consulté et la graine unique CycleGAN.
+- [x] Déclarer le code réutilisé, ses versions et licences, et l’assistance IA. [Provenance du README](../README.md#provenance)
+- [ ] Attribuer et faire relire les contributions réelles de chaque membre. Vérifier les licences, les crédits JAMSTEC et les modalités de remise des données restreintes.
+- [ ] Intégrer les sections au projet Overleaf, vérifier bibliographie et légendes, compiler l’article IEEE et remettre son PDF et ses sources. [Plan et sections de l’article](../report/outline.md)

@@ -1,6 +1,7 @@
 """Adaptation du trainer YOLO épinglé pour la validation et la reprise."""
 
 from copy import deepcopy
+from datetime import datetime, timezone
 import math
 from pathlib import Path
 import random
@@ -167,7 +168,8 @@ class TrashCanTrainer(DetectionTrainer):
         remaining = max(0, (target - completed) * self.seconds_per_epoch) if self.seconds_per_epoch else None
         if remaining is not None and status in ("train", "validation"):
             remaining = max(0, remaining - (monotonic() - self.measure_started))
-        data = {"status": status, "epoch": self.epoch + 1, "completed_epochs": completed,
+        data = {"status": status, "updated_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "epoch": self.epoch + 1, "completed_epochs": completed,
                 "budget_epochs": self.epochs, "stop_epoch": target, "batch": self.batches_seen,
                 "batches_per_epoch": len(self.train_loader), "remaining_seconds": round(remaining) if remaining is not None else None,
                 "last_validation": {k: v for k, v in latest["metrics"].items() if k.startswith("metrics/")}

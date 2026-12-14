@@ -21,6 +21,17 @@ trois époques et une décroissance cosinus. Le lot commun est de 16
 images. Le meilleur checkpoint est sélectionné
 sur le maximum de mAP50--95 de validation.
 
+P1 réutilise le même checkpoint gelé pour les cinq conditions
+d'une graine. Dans chaque domaine restauré, l'écart P2 moins P1
+compare deux détecteurs sur les mêmes images et quantifie
+l'effet de l'adaptation. L'écart P1 restauré moins P1 original
+mesure le décalage induit par la restauration pour un détecteur
+entraîné sur les originaux. Les contrastes V2 moins V1 et
+V3 moins V2 isolent les changements associés à l'ajout des
+pertes de contours et de couleur sous le protocole commun.
+Le plan totalise 15 entraînements et 27 évaluations. Le seuil
+opérationnel est fixé à 0,25 de confiance et 0,50 d'IoU.
+
 Les mesures finales prévues comprennent mAP50--95, mAP50, précision,
 rappel et F1, avec des résultats globaux et par classe. La variabilité
 sera décrite par moyenne et écart-type sur les trois graines, et les
@@ -33,3 +44,53 @@ réservée était de 2{,}624 Go. Les époques, validation incluse, ont duré
 205{,}424 s et 63{,}413 s. La mAP50--95 sur validation était de 0{,}01703
 puis 0{,}01369. Les mesures techniques et les poids de cet essai sont
 archivés séparément des expériences officielles.
+
+\subsubsection{Généralisation du témoin et pilote Mosaic}
+
+Le témoin original de graine 42 a terminé 50 époques en
+48 min 44 s d'entraînement et de validation sur Tesla T4.
+La mAP50--95 de validation pendant l'entraînement atteint
+5,864~\% à l'époque 25 puis 4,114~\% à l'époque 50,
+tandis que les pertes de train diminuent. Le pilote Mosaic
+ajoute l'assemblage aléatoire de quatre vues au train avec une
+probabilité de 0,5. Les deux checkpoints exacts de l'époque
+25 sont évalués avec le même évaluateur sur les 1\,082
+images de validation et sur un échantillon fixé de 602
+images du train. Sur le train, la mAP50--95 passe de
+90,33~\% à 85,13~\%. Sur la validation, elle passe de
+5,92~\% à 3,22~\%, soit un écart apparié de $-2,70$ points
+(IC à 95~\% de $-5,52$ à $+0,15$, 2\,000 rééchantillonnages
+de 81 groupes de séquences). Le rappel micro au seuil fixé
+passe de 17,00~\% à 12,04~\%, et les faux négatifs de 786 à
+833. La baisse des scores sur le train et la validation
+laisse subsister un important écart de généralisation.
+
+Les planches montrent des confusions de classe malgré des
+boîtes parfois mieux placées, ainsi que des objets manqués
+par les deux modèles. Le recadrage des objets et le changement
+de contexte peuvent contribuer aux écarts. Certaines classes
+sont concentrées dans très peu de séquences d'entraînement.
+Ces hypothèses restent à distinguer après ce pilote sur une
+seule graine. Il n'a satisfait aucun des trois critères de
+décision préétablis et s'est arrêté à l'époque 25. Le protocole
+officiel conserve la référence YOLOv8n, avec le retournement
+horizontal comme seule augmentation.
+
+\subsubsection{Portée de l'évaluation}
+
+L'évaluation finale sur TrashCan est réservée à des
+checkpoints, seuils et comparaisons figés à l'avance.
+Les analyses par classe et par séquence accompagnent les
+moyennes, les écarts-types et les intervalles de confiance.
+Les petites boîtes d'annotation sont définies sur les images
+natives par une aire inférieure à 1\,024 pixels carrés.
+Les images avant et après restauration servent à examiner
+la visibilité, les dominantes colorées, les artefacts et les
+faux positifs et négatifs. Cette étude mesure l'utilité pour
+le détecteur et les partitions retenus, avec une sensibilité
+limitée sur les classes rares. Le test UIEB avait déjà été
+consulté lors de la série préliminaire. Les résultats de
+la série à 100 époques constituent une réévaluation sur ces
+mêmes paires. Les trois variantes CycleGAN ont chacune une
+seule graine d'entraînement, ce qui limite l'estimation de
+leur variabilité.

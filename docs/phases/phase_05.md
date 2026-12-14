@@ -1,6 +1,6 @@
 # Phase 5A · Préparation et essai technique YOLO sur TrashCan
 
-**Phase 5A clôturée.** Les quatre conditions restaurées ont été assemblées et vérifiées sur CPU. Le run technique Kaggle a atteint deux époques après une reprise. Les entraînements officiels préparés dans le [guide 5B](phase_05b.md) attendent l’accord de lancement.
+**Phase 5A clôturée.** Les quatre conditions restaurées ont été assemblées et vérifiées sur CPU. Le run technique Kaggle a atteint deux époques après une reprise. La suite officielle a été autorisée après revue de la graine 42 et du pilote Mosaic.
 
 ## Exigences de la fiche
 
@@ -176,3 +176,8 @@ Un recalcul indépendant des métriques d’inférence sur les 1 082 originaux d
 Les six JPEG exportés proviennent du même groupe de validation. Le préfixe `train/` dans l’identifiant source vient de la partition officielle d’origine. Le manifeste figé indique `val` pour chacune des six images. Deux images ont un label vide et quatre contiennent chacune une boîte `trash_unknown_instance`. Aucune boîte n’est affichée au seuil 0,25, et une nouvelle prédiction CPU avec `best.pt` donne également zéro boîte sur ces six images. Cette planche montre surtout un objet peu contrasté répété dans le temps. Elle illustre le fonctionnement de l’export et une omission locale, avec une diversité limitée.
 
 Le lot 16 est retenu pour les trois graines. Le pic réservé représente 16,8 % des 15,636 Go de l’appareil. Les deux durées mesurées diffèrent d’un facteur 3,24. Le journal ne sépare pas la lecture, l’entraînement et la validation, ni n’établit la cause du premier passage plus lent. Le périmètre et les hypothèses de budget sont détaillés dans le [guide 5B](phase_05b.md).
+## Suite officielle
+
+- [P1 sur les originaux, graines 43 et 44](phase_05b.md#suite-officielle-sur-kaggle--graines-43-et-44)
+- [Bilan du pilote Mosaic clôturé à 25](phase_05b_mosaic.md)
+- [P2 sur les quatre domaines restaurés et plan d’évaluation finale](phase_05c.md)
