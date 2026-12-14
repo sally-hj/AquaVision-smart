@@ -1,11 +1,13 @@
 """Contrôles CPU du transport P2 et de l’orchestration des graines."""
 
 from hashlib import sha256
-from io import BytesIO
+from contextlib import redirect_stdout
+from io import BytesIO, StringIO
 from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
@@ -15,11 +17,62 @@ from PIL import Image
 from aquavision.detection.checkpoints import read_json
 from aquavision.detection.dataset import SOURCE_METADATA, json_sha256
 from aquavision.detection.restored import pack_development, prepare_restored
+from aquavision.detection.series import progress_point, publish_progress, series_lock
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class TestOfficialYOLO(unittest.TestCase):
+    def test_series_progress_after_resuming_a_verified_seed(self):
+        point = {"status": "train", "epoch": 21, "completed_epochs": 20, "batch": 150, "batches_per_epoch": 300,
+                 "remaining_seconds": 1770}
+        state = progress_point("classic", [42, 43, 44], 50, {42: {}}, 43, "train", point, 60)
+        self.assertEqual(state["overall_percent"], 47.0)
+        self.assertEqual(state["remaining_epoch_seconds_estimate"], 4770)
+        self.assertEqual(state["verified_seeds"], [42])
+        complete = progress_point("classic", [42, 43, 44], 50, {42: {}, 43: {}, 44: {}}, None, "complete", {})
+        self.assertEqual(complete["overall_percent"], 100.0)
+        self.assertEqual(complete["remaining_epoch_seconds_estimate"], 0)
+        with TemporaryDirectory() as folder:
+            output = Path(folder) / "status.json"
+            publish_progress(output, state)
+            publish_progress(output, complete)
+            self.assertEqual(read_json(output), complete)
+
+    def test_session_lock_rejects_a_second_controller_and_releases(self):
+        with TemporaryDirectory() as folder:
+            base = Path(folder)
+            with series_lock(base):
+                with self.assertRaisesRegex(RuntimeError, "déjà active"):
+                    with series_lock(base):
+                        self.fail("Un deuxième contrôleur a acquis le verrou.")
+            with series_lock(base):
+                self.assertTrue((base / ".serie-yolo.lock").is_file())
+
+    def test_series_verifies_and_continues_in_the_requested_order(self):
+        with patch.object(sys, "path", [str(ROOT / "scripts"), *sys.path]):
+            import run_yolo_official as runner
+
+        with TemporaryDirectory() as folder, redirect_stdout(StringIO()):
+            base = Path(folder)
+            args = SimpleNamespace(base=base, condition="classic", seeds=[42, 43, 44], series="01")
+            completed = []
+
+            def finish(_args, seed, attached, *_):
+                self.assertEqual(seed, 42 + len(completed))
+                self.assertEqual(attached, ("archived-42.zip", "sha") if seed == 42 else None)
+                for previous in completed:
+                    self.assertTrue((base / f"controle-classic-s{previous}-01.json").exists())
+                completed.append(seed)
+                return {"measured_seconds_train_and_validation": 60}
+
+            with patch.object(runner, "one_run", side_effect=finish), series_lock(base) as lock:
+                runner.run_series(args, {42: ("archived-42.zip", "sha")}, {"official_epochs": 50}, {}, "commit", lock)
+            self.assertEqual(completed, [42, 43, 44])
+            result = read_json(base / "progression-classic-01.json")
+            self.assertEqual((result["phase"], result["verified_seeds"], result["overall_percent"]),
+                             ("complete", [42, 43, 44], 100.0))
+
     def test_p2_package_and_preparation_only_expose_development_files(self):
         pixels = BytesIO()
         Image.new("RGB", (16, 12)).save(pixels, format="PNG")

@@ -1,8 +1,41 @@
 # Phase 5B · Trois détecteurs P1 sur les originaux
 
-La graine 42 a terminé ses 50 époques sur Kaggle. Les graines 43 et 44 sont autorisées avec la recette initiale. Utiliser l’entrée Kaggle privée existante `salmaaithaji/aquavision-trashcan-complet`. La phase 5B couvre le train et la validation des originaux. La procédure historique de la graine 42 est conservée ci-dessous.
+**Phase 5B clôturée.** Les graines 42, 43 et 44 ont chacune terminé 50 époques sur Kaggle. Les trois meilleurs checkpoints de validation sont prêts pour les futures évaluations P1. La phase 5C peut commencer par le domaine classique. [Mode d’emploi P2](phase_05c.md)
+
+## Bilan final des trois graines P1
+
+Les trois ZIP finaux et leurs empreintes externes sont archivés sous `~/Documents/AquaVision-Data/YOLO/phase_05B/seed{42,43,44}/`. L’audit a restauré les ZIP en dossier temporaire, vérifié les empreintes internes, rapproché les 150 lignes CSV des journaux d’époque et retrouvé les maxima de mAP50–95 de validation. Les résumés Kaggle séparés des graines 43 et 44 concordent avec leurs ZIP.
+
+Les six états `best.pt` et `last.pt` ont été rechargés avec Ultralytics 8.3.228 sur CPU. Les tenseurs, les sorties pour 14 classes et les états de reprise ont été contrôlés. L’inférence des trois `best.pt` au seuil de 0,25 sur les six images de validation fournies retrouve les comptes de prédictions exportés.
+
+| Graine | Meilleure époque | mAP50 | mAP50–95 | Précision | Rappel | Durée sur T4 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 42 | 25 | 10,343 % | 5,864 % | 17,785 % | 13,367 % | 2 924,154 s |
+| 43 | 28 | 6,689 % | 4,312 % | 8,622 % | 10,274 % | 2 897,429 s |
+| 44 | 16 | 7,271 % | 4,715 % | 6,140 % | 10,661 % | 2 835,216 s |
+| Moyenne ± écart-type | 23,00 ± 6,24 | 8,101 ± 1,963 pts | 4,964 ± 0,805 pt | 10,849 ± 6,134 pts | 11,434 ± 1,685 pts | 2 885,600 ± 45,634 s |
+
+Toutes les métriques d’une ligne correspondent au checkpoint de la meilleure époque selon la mAP50–95 sur les 1 082 images originales de validation. Précision et rappel proviennent du point de fonctionnement choisi par Ultralytics à partir du F1 moyen sur la validation. Les planches utilisent le seuil fixe de confiance 0,25. L’écart-type est l’écart-type d’échantillon sur trois graines. Le temps mesuré cumule l’entraînement et la validation par époque, soit 2 h 24 min 17 s au total pour P1. [Calcul Ultralytics 8.3.228](https://github.com/ultralytics/ultralytics/blob/v8.3.228/ultralytics/utils/metrics.py)
+
+| Graine | SHA-256 du ZIP final | SHA-256 du `best.pt` P1 |
+| --- | --- | --- |
+| 42 | `4a3fbb3caa37eea43d60b61c783271ae427b1f17aa3242cbc9a4c40623b4a4de` | `ad66995b4adacea6b23ea78cc79fd2074f1ab7938f549a040ccf8b12c5d66ac0` |
+| 43 | `82f2fc1aa6fbc7ff951111e7496ecf4686262707d1bc32d040ba07fb9f816494` | `42aa832c1011efe62e97daf7c84326cbd98e7a7e9c4a183718dbbd33afca554f` |
+| 44 | `e6d12d1a7bf76e410c8ec99c4a74ce64e0f7a699bb6d77d9fb23aa845c198973` | `a84878e4ca04ea7bea184ccce40971348b6b574555d29e9c15fa1dea0f1e9c6d` |
+
+La provenance concorde avec la recette originale. La graine 42 utilise le commit `11d6813b015576be5fae4d6c7e22a3da92f04b02`. Les graines 43 et 44 utilisent `83e65c87385c2328967df33c06b7013bf6cc3722`, qui référence le commit initial. Les trois journaux attestent des runs neufs et des mêmes poids COCO, réglages, 50 valeurs de calendrier, runtime Ultralytics 8.3.228, Tesla T4 et entrées de développement. Chaque run charge 5 048 images de train et 1 082 de validation, avec 14 classes et des groupes disjoints. Les contenus contrôlés appartiennent au train ou à la validation. Chaque run journalise 15 800 mises à jour tentées et 12 sauts AMP. Les pertes et métriques sont finies.
+
+Les courbes montrent des pertes train en baisse et une perte de classification en validation qui augmente après les meilleures époques. Entre le meilleur checkpoint et l’époque 50, la mAP50–95 descend à 4,114 %, 2,873 % et 3,225 % pour 42, 43 et 44. Ce profil est compatible avec du surapprentissage sur les séquences vues. Les meilleures époques varient de 16 à 28 et la précision varie davantage que le rappel. Les trois graines restent nécessaires pour mesurer l’effet de la restauration.
+
+Sur les six exemples fixes de validation, les trois détecteurs omettent notamment les objets annotés des séquences `vid_000089` et `vid_000030` ainsi que la branche de `vid_000182` au seuil de 0,25. Pour `vid_000025`, les trois placent une boîte près du récipient et le classent `trash_unknown_instance`. Pour `vid_000005`, 43 et 44 localisent le vêtement avec la même confusion de classe, tandis que 42 n’affiche aucune boîte. Sur `vid_000087`, 44 encadre l’épave avec une classe erronée, tandis que 42 et 43 encadrent un autre objet en bas de l’image. Le préfixe historique `train/` des identifiants est distinct du champ `partition` du gel, qui vaut `val` pour ces six images.
+
+La Fiche 09 autorise les poids préentraînés du détecteur et prévoit son entraînement sur les originaux, puis son gel en P1. Les consignes générales demandent trois graines par condition. P1 réutilisera ces mêmes trois poids sur les cinq versions du test, avec un poids fixe par graine. Les métriques applicatives, les IC par séquence et les contrastes P1/P2 sont réservés au plan final après entraînement P2. [Consignes générales et Fiche 09](../source/Fiches_Projets_IA_pages_01-02_12-13.txt) · [Plan d’évaluation](phase_05c.md#évaluation-finale-à-préparer-après-entraînement)
+
+L’[audit complémentaire](phase_05b_audit_trashcan.md) vérifie la redondance temporelle et documente Freeze10 avec l’analyse de Mosaic. Ces essais restent distincts des trois entraînements officiels.
 
 ## Suite officielle sur Kaggle · graines 43 et 44
+
+Procédure conservée pour la reproductibilité des runs terminés.
 
 Le ZIP final de la graine 42 a été vérifié. Son commit d’entraînement est `11d6813b015576be5fae4d6c7e22a3da92f04b02`, son SHA-256 est `4a3fbb3caa37eea43d60b61c783271ae427b1f17aa3242cbc9a4c40623b4a4de`. Son meilleur checkpoint est l’époque 25. Le nouveau commit apporte le suivi, la séquence de runs et l’entrée P2. `configs/phase_05.json` et les dépendances restent identiques à la graine 42. Le code refuse une recette ou un gel différents. Mosaic reste à zéro et le chemin d’augmentation est LetterBox puis retournement horizontal au train.
 

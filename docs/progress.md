@@ -123,3 +123,15 @@
 - **P1.** Commit du run 42 et recette vérifiés dans son ZIP final. Notebook séquentiel pour les graines 43 et 44, snapshots toutes les dix époques, SHA-256, contrôles et progression périodique disponibles. Sur quatre époques artificielles en CPU, les réseaux obtenus avec le trainer de la graine 42 et avec le nouveau suivi sont identiques bit à bit, y compris après reprise. Les deux entraînements restent à exécuter sur Kaggle.
 - **P2.** Quatre assemblages précédents retrouvés. Quatre ZIP privés de développement produits et relus sur CPU. Les 24 520 couples de train et validation et les six exemples fixes concordent avec le gel. Les notebooks, la reprise et la procédure d’import Kaggle sont prêts. Les 12 entraînements restent à exécuter. [Guide P2](phases/phase_05c.md)
 - **Évaluation finale.** Le plan prévoit 27 évaluations, les contrastes P1/P2 et l’analyse appariée par séquence. Le gel final des checkpoints et du plan précède l’ouverture du test. Aucun accès aux pixels ou labels du test TrashCan pendant cette étape.
+
+### Clôture de la phase 5B · 14 décembre 2026
+
+- Les trois ZIP officiels 42, 43 et 44 ont été restaurés et leurs SHA-256 externes et internes vérifiés. Les 150 journaux d’époque sont complets. Les meilleurs checkpoints de validation sont aux époques 25, 28 et 16. La mAP50–95 moyenne atteint **4,964 % ± 0,805 point** entre graines. Le temps cumulé d’entraînement et validation est **2 h 24 min 17 s** sur T4.
+- Les courbes et les 18 panneaux ont été examinés. La perte de classification de validation remonte après les maxima de mAP et les omissions se répètent sur plusieurs scènes. Les trois `best.pt` sont identifiés par SHA-256 pour P1. [Chiffres et empreintes P1](phases/phase_05b.md#bilan-final-des-trois-graines-p1)
+- La phase 5C peut commencer par classic. Les quatre entrées Kaggle privées sont disponibles d’après l’utilisateur. Les résultats P2 et le test TrashCan restent en attente. [Guide P2](phases/phase_05c.md)
+
+### Audit complémentaire et départ de P2
+
+- Les deux archives Audit-TrashCan et Freeze10 sont conservées hors Git. Vérification des empreintes de l’audit, des données originales de développement, des fréquences et des voisins RGB. Zéro doublon exact et zéro séquence identifiée commune. Les 4 726 voisins intra-vidéo sur 5 048 vues et la concentration de huit classes dans cinq vidéos ou moins limitent l’interprétation de l’écart de généralisation.
+- Le pilote Freeze10 de graine 42 a terminé 50 époques. Le meilleur poids déclaré à 15 atteint 4,92 % de mAP50–95 FP32 en validation, contre 5,92 % pour la référence. IC apparié recalculé et rappel micro inférieur. Le bilan léger n’inclut pas les poids du pilote. Décision confirmée de garder les trois runs officiels P1 et la recette sans Mosaic ni gel supplémentaire. [Bilan complet](phases/phase_05b_audit_trashcan.md)
+- P2 conserve la séquence automatisée de trois graines avec ses cinq jalons. Ajout du verrou de série, de la progression globale, des sorties groupées et du diagnostic FP32 commun sur `best.pt` et `last.pt`. Le test TrashCan et les 12 runs P2 restent réservés à l’exécution prévue. [Plan et notebook P2](phases/phase_05c.md)
