@@ -1,6 +1,29 @@
 # Phase 5B · Trois détecteurs P1 sur les originaux
 
-**Graine 42 autorisée par l’utilisateur.** La procédure Kaggle est prête et le run réel reste à exécuter. Utiliser l’entrée Kaggle privée existante `salmaaithaji/aquavision-trashcan-complet`. Les quatre dérivés restent réservés aux évaluations de P1 et aux entraînements P2 ultérieurs. La phase 5B couvre le train et la validation des originaux.
+La graine 42 a terminé ses 50 époques sur Kaggle. Les graines 43 et 44 sont autorisées avec la recette initiale. Utiliser l’entrée Kaggle privée existante `salmaaithaji/aquavision-trashcan-complet`. La phase 5B couvre le train et la validation des originaux. La procédure historique de la graine 42 est conservée ci-dessous.
+
+## Suite officielle sur Kaggle · graines 43 et 44
+
+Le ZIP final de la graine 42 a été vérifié. Son commit d’entraînement est `11d6813b015576be5fae4d6c7e22a3da92f04b02`, son SHA-256 est `4a3fbb3caa37eea43d60b61c783271ae427b1f17aa3242cbc9a4c40623b4a4de`. Son meilleur checkpoint est l’époque 25. Le nouveau commit apporte le suivi, la séquence de runs et l’entrée P2. `configs/phase_05.json` et les dépendances restent identiques à la graine 42. Le code refuse une recette ou un gel différents. Mosaic reste à zéro et le chemin d’augmentation est LetterBox puis retournement horizontal au train.
+
+Importer [05b_yolo_p1_graines_kaggle.ipynb](../../notebooks/05b_yolo_p1_graines_kaggle.ipynb), choisir une Tesla T4 si disponible, activer Internet et laisser le notebook privé. Rattacher `aquavision-trashcan-complet`. Le ZIP officiel graine 42 reste archivé sur le Mac. Le nouveau notebook limite P1 aux graines 43 et 44.
+
+| Cellule | Paramètres et action |
+| --- | --- |
+| 1 | Coller le nouveau SHA Git dans `COMMIT`. Garder `CONDITION = "original"`, `SERIE = "01"`, `GRAINES = [43, 44]` et `SOURCE = Path("/kaggle/input/datasets/salmaaithaji/aquavision-trashcan-complet")`. On peut mettre `[43]` ou `[44]`. |
+| 2 | Charger le commit et les dépendances épinglées. La distribution PyTorch CUDA de Kaggle est conservée. |
+| 3 | Vérifier CUDA, la version d’Ultralytics et l’empreinte des poids COCO. |
+| 4 | Laisser `REPRISE = {}` au premier démarrage. |
+| 5 | Saisir `APPROBATION = "AUTORISER_PHASE_5B"`. La graine suivante démarre après vérification du ZIP et des checkpoints finaux de la précédente. |
+| 6 | Vérifier les meilleurs checkpoints et télécharger les sorties finales. |
+
+Le run écrit `/kaggle/working/aquavision-phase05-officielle/runs/official-original-s43-01/progression.json` et le chemin équivalent pour 44. Dans Output, actualiser ce fichier pour lire l’heure du dernier signal, l’époque, le batch, les dernières métriques et `remaining_seconds`. L’estimation devient disponible après la première époque complète. Le fichier `official-original-s43-01.log` dans `aquavision-phase05-officielle/` garde la sortie complète. Les ZIP vérifiés et leurs SHA-256 apparaissent dans `aquavision-phase05-officielle/exports/original/` à 10, 20, 30, 40 et 50. Chaque ZIP final contient le journal des époques, les courbes et les panneaux de validation, le meilleur état et le dernier état. Le contrôle final apparaît dans `controle-original-s43-01.json` et le fichier équivalent pour 44.
+
+Si la session est encore accessible, arrêter le processus si nécessaire et relancer la cellule 5 avec le même commit, la même série et `REPRISE = {}`. Le dossier local fournit l’état de la dernière époque sauvegardée. Un verrou persistant signale un risque de processus concurrent. Vérifier que ce processus est terminé avant de retirer uniquement le verrou vide.
+
+Après perte de session, rattacher le dernier ZIP vérifié comme entrée privée. Puis exécuter les cellules 1 à 4 avec les mêmes valeurs et adapter la cellule 4, par exemple `REPRISE = {43: ("/kaggle/input/.../official-original-s43-01-epoque-020.zip", "<SHA-256 du ZIP>")}`. Exécuter 5 puis 6. Le code relève la provenance et restaure l’état au prochain numéro d’époque. Une reprise demande le même environnement que le run précédent. Si la graine 43 a déjà un ZIP final, le renseigner dans `REPRISE` pour la vérifier et passer à 44, ou lancer seulement `GRAINES = [44]`. Kaggle peut exposer seulement les fichiers décompressés lors de l’import d’un ZIP. Pour une reprise, on peut placer le ZIP vérifié dans une archive externe avant de créer l’entrée privée, afin de rendre le ZIP d’origine accessible comme fichier.
+
+Télécharger les deux `official-original-s43-01-epoque-050.zip` et `official-original-s44-01-epoque-050.zip`, leurs `.zip.sha256`, les rapports `controle-*.json` et les journaux. Sauvegarder les jalons pendant la session. Les deux nouveaux runs représentent environ 1 h 37 en reprenant le temps observé sur la graine 42, avec une marge pour les exports, les chargements et les interruptions.
 
 ## Budget révisé à partir de 5A
 

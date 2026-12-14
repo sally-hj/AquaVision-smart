@@ -1,4 +1,4 @@
-"""Entraînement et validation YOLO sur les originaux TrashCan, sans accès au test."""
+"""Entraînement et validation YOLO sur les partitions de développement TrashCan."""
 
 import argparse
 from importlib.metadata import version
@@ -18,6 +18,8 @@ from aquavision.detection.checkpoints import (
     MAP_KEY, best_epoch, make_snapshot, read_json, refresh_run, restore_snapshot, run_epochs,
 )
 from aquavision.detection.dataset import prepare_original
+from aquavision.detection.restored import prepare_restored
+from aquavision.generation.trashcan import METHODS
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "configs/phase_05.json"
@@ -72,9 +74,9 @@ def technical_provenance(config, batch, hardware):
     }
 
 
-def original_provenance(args, config, hardware):
+def run_provenance(args, config, hardware):
     provenance = technical_provenance(config, args.batch, hardware)
-    if args.stage in ("official-original", "pilot-mosaic"):
+    if args.stage in ("official-original", "official-restored", "pilot-mosaic"):
         dirty = subprocess.check_output(
             ["git", "status", "--porcelain", "--", "src", "scripts", "configs", "requirements"],
             cwd=ROOT, text=True,
@@ -83,6 +85,16 @@ def original_provenance(args, config, hardware):
             raise ValueError("Les runs officiels exigent le code et la configuration du commit publié.")
         provenance.update(scope="official-original", seed=args.seed, epochs=config["official_epochs"],
                           checkpoint_interval=CHECKPOINT_INTERVAL)
+        if args.stage != "pilot-mosaic":
+            official = read_json(CONFIG.with_name("phase_05_official.json"))
+            if (provenance["config_sha256"], provenance["frozen_manifest_sha256"]) != (
+                official["reference_config_sha256"], official["frozen_manifest_sha256"]
+            ):
+                raise ValueError("Recette ou partition différente de la référence graine 42.")
+            provenance["reference_commit"] = official["reference_commit"]
+            if args.stage == "official-restored":
+                provenance.update(scope="official-restored", condition=args.method,
+                                  development_manifest_sha256=official["development_manifest_sha256"][args.method])
         if args.stage == "pilot-mosaic":
             policy = read_json(MOSAIC)
             provenance.update(scope="pilot-mosaic", pilot_config_sha256=file_sha256(MOSAIC),
@@ -132,7 +144,7 @@ def finish_technical(run, config, validation, history):
     print(json.dumps(summary, indent=2, ensure_ascii=False), flush=True)
 
 
-def train_original(args, config):
+def train_detector(args, config):
     import torch
     from ultralytics import settings
     from aquavision.detection.reporting import archive_destination, publish_official_milestone, render_validation
@@ -148,9 +160,10 @@ def train_original(args, config):
         raise ValueError("Garder les données temporaires et les résultats dans deux dossiers distincts.")
     if shutil.disk_usage(run.parent if run.parent.exists() else Path.cwd()).free < 768 * 1024**2:
         raise OSError("Prévoir au moins 768 Mio libres pour les données de travail et les checkpoints.")
-    provenance = original_provenance(args, config, hardware)
+    provenance = run_provenance(args, config, hardware)
     pilot = provenance["scope"] == "pilot-mosaic"
-    official = provenance["scope"] == "official-original" or pilot
+    restored = provenance["scope"] == "official-restored"
+    official = provenance["scope"] in ("official-original", "official-restored", "pilot-mosaic")
     epochs = provenance["epochs"]
     exports = args.exports.resolve() if official else None
     if official and (exports.is_relative_to(run) or run.is_relative_to(exports) or exports.is_relative_to(work)):
@@ -192,8 +205,13 @@ def train_original(args, config):
             ) or not checkpoint["optimizer"]["state"]:
                 raise ValueError("L’état du dernier checkpoint n’est pas reprenable.")
             del checkpoint
-        yaml, validation, audit = prepare_original(args.source, work, read_json(GENERATION), config,
-                                                   example_count=6 if official else 0)
+        if restored:
+            yaml, validation, audit = prepare_restored(
+                args.source, work, args.method, read_json(GENERATION), config,
+                read_json(CONFIG.with_name("phase_05_official.json")), example_count=6)
+        else:
+            yaml, validation, audit = prepare_original(args.source, work, read_json(GENERATION), config,
+                                                       example_count=6 if official else 0)
         write_json(run / "dataset-audit.json", audit)
         if official:
             examples_file = run / "validation-examples.json"
@@ -223,7 +241,7 @@ def train_original(args, config):
                                           required_counts={"train": 5048, "val": 1082},
                                           dataset_audit=audit,
                                           on_epoch_committed=export_boundary if official else None,
-                                          progress_path=run / "progression.json" if pilot else None)
+                                          progress_path=run / "progression.json" if official else None)
                 for key, value in provenance["settings"].items():
                     if getattr(trainer.args, key) != value:
                         raise ValueError(f"Argument YOLO modifié : {key}")
@@ -260,13 +278,16 @@ def main():
     modes = train.add_mutually_exclusive_group()
     modes.add_argument("--pause", action="store_true")
     modes.add_argument("--resume", action="store_true")
-    official = stages.add_parser("official-original", parents=[shared])
-    official.set_defaults(batch=16)
-    official.add_argument("--seed", type=int, required=True)
-    official.add_argument("--until-epoch", type=int)
-    official.add_argument("--exports", type=Path, required=True)
-    official.add_argument("--approval", required=True)
-    official.add_argument("--resume", action="store_true")
+    recipe = argparse.ArgumentParser(add_help=False, parents=[shared])
+    recipe.set_defaults(batch=16)
+    recipe.add_argument("--seed", type=int, required=True)
+    recipe.add_argument("--until-epoch", type=int)
+    recipe.add_argument("--exports", type=Path, required=True)
+    recipe.add_argument("--approval", required=True)
+    recipe.add_argument("--resume", action="store_true")
+    stages.add_parser("official-original", parents=[recipe])
+    restored = stages.add_parser("official-restored", parents=[recipe])
+    restored.add_argument("--method", choices=METHODS, required=True)
     pilot = stages.add_parser("pilot-mosaic", parents=[shared])
     pilot.set_defaults(batch=16, seed=42)
     pilot.add_argument("--until-epoch", type=int, choices=(25, 50), default=25)
@@ -296,26 +317,27 @@ def main():
     elif args.stage == "technical":
         if not re.fullmatch(r"tech-original-s42-[A-Za-z0-9][A-Za-z0-9_-]*", args.run.name):
             parser.error("Le dossier technique doit commencer par tech-original-s42-.")
-        train_original(args, config)
+        train_detector(args, config)
     elif args.stage == "pilot-mosaic":
         expected = "LANCER_PILOTE_MOSAIC" if args.until_epoch == 25 else "REPRENDRE_MOSAIC_50"
         if args.approval != expected or (args.until_epoch == 50 and not args.resume):
             parser.error("Vérifier le mode et l’autorisation du pilote Mosaic.")
         if not re.fullmatch(r"pilot-mosaic-original-s42-[A-Za-z0-9][A-Za-z0-9_-]*", args.run.name):
             parser.error("Utiliser un dossier distinct nommé pilot-mosaic-original-s42-…")
-        train_original(args, config)
-    elif args.stage == "official-original":
+        train_detector(args, config)
+    elif args.stage in ("official-original", "official-restored"):
         if args.approval != OFFICIAL_APPROVAL:
             parser.error("Attendre l’accord explicite avant le démarrage de la phase 5B.")
+        condition = getattr(args, "method", "original")
         if args.seed not in config["seeds"] or not re.fullmatch(
-            rf"official-original-s{args.seed}-[A-Za-z0-9][A-Za-z0-9_-]*", args.run.name
+            rf"official-{condition}-s{args.seed}-[A-Za-z0-9][A-Za-z0-9_-]*", args.run.name
         ):
-            parser.error("Employer une graine 42, 43 ou 44 et son dossier official-original-s<GRAINE>-…")
+            parser.error("Employer une graine officielle et son dossier official-<CONDITION>-s<GRAINE>-…")
         if args.until_epoch is None:
             args.until_epoch = config["official_epochs"]
         if args.until_epoch not in range(CHECKPOINT_INTERVAL, config["official_epochs"] + 1, CHECKPOINT_INTERVAL):
             parser.error("Choisir comme échéance 10, 20, 30, 40 ou 50.")
-        train_original(args, config)
+        train_detector(args, config)
     elif args.stage == "snapshot":
         print(f"Snapshot {args.zip} | SHA-256 {make_snapshot(args.run, args.zip)}")
     else:

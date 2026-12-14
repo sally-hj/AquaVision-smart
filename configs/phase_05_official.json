@@ -1,0 +1,14 @@
+{
+  "reference_commit": "11d6813b015576be5fae4d6c7e22a3da92f04b02",
+  "reference_config_sha256": "96c28f0d8964f119171ac2b3938c732334a283fcb1953df1ca681127f8c34c7f",
+  "reference_snapshot_sha256": "4a3fbb3caa37eea43d60b61c783271ae427b1f17aa3242cbc9a4c40623b4a4de",
+  "reference_best_sha256": "ad66995b4adacea6b23ea78cc79fd2074f1ab7938f549a040ccf8b12c5d66ac0",
+  "frozen_manifest_sha256": "f8cbf99300df8fdfeb537d76a2a92ba66b22a575b303745d72cdc3c956d34c45",
+  "phase_04_manifest_sha256": "fad258cfe2c9a47b970fa2fdbb8deb285db1ab6f76170c52a0bc590e861d2e49",
+  "development_manifest_sha256": {
+    "classic": "44bff292c701f7f85281a3bbce94c9e37bf9a89cf9136140a029f05767210f1a",
+    "V1": "e108fbcd71305b19afbc64a6ebd077685b8fcf0a3a3167928111cc2e8dbc0080",
+    "V2": "1f632b29e3897092c6f068fa79c74a9b20374b7e220fca2a1adaae2dc443205e",
+    "V3": "f253ecaa3f16b4c0ef8e2511dc1019d0dc915dad6d53a5c3dc43c7c9e11126c3"
+  }
+}

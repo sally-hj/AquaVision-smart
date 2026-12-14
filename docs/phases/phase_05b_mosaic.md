@@ -1,5 +1,18 @@
 # Phase 5B · Pilote correctif Mosaic
 
+**Pilote clôturé à l’époque 25.** La recette officielle reste sans Mosaic. Les ZIP de la pause, du contrôle apparié et le SHA de la pause sont archivés localement sous `data/processed/phase_05b-mosaic-archive/`, hors Git.
+
+| Validation à l’époque 25 | Référence | Mosaic |
+| --- | ---: | ---: |
+| mAP50–95 | 5,92 % | 3,22 % |
+| mAP50 | 10,35 % | 4,99 % |
+| Rappel micro à confiance 0,25 et IoU 0,50 | 17,00 % | 12,04 % |
+| Vrais positifs / faux positifs / faux négatifs | 161 / 411 / 786 | 114 / 427 / 833 |
+
+L’écart principal est de −2,70 points, IC 95 % [−5,52 ; +0,15] par bootstrap de 81 groupes. Les trois critères échouent. Le recalcul CPU sur les mêmes 1 082 images et l’échantillon antérieur de 602 vues du train confirme la conclusion. Sur l’échantillon train, la mAP50–95 baisse de 90,33 % à 85,13 % avec Mosaic. Le recul des scores train et validation ne démontre aucune amélioration de la généralisation. Les planches montrent notamment des objets mieux localisés avec la mauvaise classe et des petits objets manqués par les deux modèles. Les recadrages et les changements de contexte sont des explications possibles, avec une recette et une graine étudiées. L’IC traversant zéro limite la portée du résultat. [Analyse IEEE](../../report/sections/methodes_yolo.tex)
+
+Les instructions ci-dessous documentent l’exécution historique du pilote.
+
 Le détecteur P1 de référence a atteint 5,864 % de mAP50–95 de validation sur Kaggle à l’époque 25. Son évaluation autonome en CPU FP32 obtenait 90,39 % sur l’échantillon de train et 5,91 % sur la validation. L’hypothèse du pilote est que la variation du contexte autour des objets réduit cet écart. La Fiche 09 demande un détecteur comparable entre conditions, P1/P2, mAP et rappel. Les trois graines restent exigées pour les comparaisons officielles. Ce pilote porte sur une seule graine de développement.
 
 ## Réglages et données

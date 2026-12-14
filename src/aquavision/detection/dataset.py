@@ -160,7 +160,8 @@ def check_archive_member_names(archive, expected):
         raise ValueError(f"Membres incomplets, étrangers ou répétés dans {archive.filename}")
 
 
-def build_restored(source, grouped, plan_path, report_path, output, method, generation, config):
+def build_restored(source, grouped, plan_path, report_path, output, method, generation, config,
+                   partitions=PARTITIONS):
     """Lit un lot à la fois et écrit une racine directement exploitable par YOLO."""
     if method not in METHODS:
         raise ValueError(f"Méthode de restauration inconnue : {method}")
@@ -195,9 +196,11 @@ def build_restored(source, grouped, plan_path, report_path, output, method, gene
         stage = Path(directory) / "dataset"
         for archive_path in paths:
             info = reports[archive_path.name]
+            partition = info["partition"]
+            if partition not in partitions:
+                continue
             if file_sha256(archive_path) != info["sha256"]:
                 raise ValueError(f"Empreinte d’archive incorrecte : {archive_path}")
-            partition = info["partition"]
             part = [row for row in rows if row["partition"] == partition]
             limit = generation["shard_size"]
             with ZipFile(archive_path) as archive:
@@ -224,7 +227,7 @@ def build_restored(source, grouped, plan_path, report_path, output, method, gene
                             restored.extend(extract_lot(lot, stage, name, chunk, labels, plan,
                                                         approved, method, partition, seen))
             print(f"{method}/{partition} · {len(part)} paires image/label vérifiées", flush=True)
-        if seen != {row["id"] for row in rows}:
+        if seen != {row["id"] for row in rows if row["partition"] in partitions}:
             raise ValueError("Couverture incomplète par rapport au gel.")
         provenance = stage / "provenance"
         for name, content in {**metadata, "plan.json": plan_bytes}.items():
@@ -232,10 +235,11 @@ def build_restored(source, grouped, plan_path, report_path, output, method, gene
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(content)
         write_json(provenance / "manifest.json", restored)
-        summary = dataset_summary(rows, names, PARTITIONS)
-        summary.update({"method": method, "plan_sha256": approved, "transport": list(reports.values())})
+        summary = dataset_summary(rows, names, partitions)
+        summary.update({"method": method, "plan_sha256": approved,
+                        "transport": [entry for entry in reports.values() if entry["partition"] in partitions]})
         write_json(provenance / "audit.json", summary)
-        write_json(stage / "dataset.yaml", {**{p: f"images/{p}" for p in PARTITIONS}, "names": names})
+        write_json(stage / "dataset.yaml", {**{p: f"images/{p}" for p in partitions}, "names": names})
         stage.rename(output)
     return summary
 
