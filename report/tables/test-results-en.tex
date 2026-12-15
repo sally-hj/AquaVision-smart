@@ -1,0 +1,10 @@
+
+The 24 evaluations used the same 1,082 test frames (79 groups and 907 objects). Table~\ref{tab:test}
+reports all eight conditions. Fig.~\ref{fig:contrasts} shows the sequence-bootstrap contrasts.
+\begin{table*}[!t]\small\centering
+\caption{Held-out detection results in percent. Values are mean $\pm$ sample SD over three seeds. Precision, recall and F1 use confidence 0.25 and match IoU 0.50. The CI is for mean mAP50--95.}
+\label{tab:test}
+\input{tables/test-all.tex}
+\end{table*}
+\figurefile{test-contrasts.pdf}{Paired test differences in mAP50--95. Individual 95\% intervals do not account for multiplicity.}{fig:contrasts}
+\figurefile{test-per-class.pdf}{Mean test AP50--95 by class and condition across seeds.}{fig:testclasses}

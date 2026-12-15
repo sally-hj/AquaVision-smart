@@ -86,3 +86,5 @@ L’audit complémentaire documente la redondance temporelle et la variation des
 ## Gel final TrashCan après le report de P2 V3
 
 La décision du 15 décembre 2026 précède les prédictions sur test. Le plan passe de 15 entraînements et 27 évaluations à 12 entraînements validés et 24 évaluations. P1 conserve les cinq conditions; P2 conserve Classic, V1 et V2, chacune avec trois graines. Les quatre datasets restaurés et les trois CycleGAN demeurent intacts. L’absence de P2 V3 limite les conclusions sur l’adaptation de ce domaine. Le [plan gelé](phases/phase_05d.md) conserve les seuils, l’appariement, les empreintes, le bootstrap par séquence et treize contrastes.
+
+Le test gelé a été exécuté et audité le 15 décembre 2026. Le résultat principal est l’absence de gain de mAP50–95 établi contre P1 Original pour une condition restaurée. Les 13 contrastes appariés, les comptes au seuil fixe et leurs limites sont consignés dans [l’audit final](phases/phase_05d.md#résultats-et-audit-de-clôture). Aucun seuil, checkpoint ou hyperparamètre n’a été ajusté après cette évaluation.
