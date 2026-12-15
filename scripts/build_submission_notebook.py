@@ -74,12 +74,10 @@ def plot(name):
     display(Image(filename=str(R / f"figures/{name}.png")))
 
 def private_image(name, label):
-    path = Path("data/processed/phase_06-private/figures") / name
-    if PRIVATE_SWITCH and path.is_file():
+    if PRIVATE_SWITCH:
+        path = Path("data/processed/phase_06-private/figures") / name
         print(label)
-        display(Image(filename=str(path), width=900))
-    else:
-        print(f"{label}: managed in the private review bundle.")
+        display(Image(filename=str(path), width=900, embed=True))
 
 def benchmark(protocol):
     values = pd.DataFrame(TEST["benchmark"])
@@ -185,7 +183,53 @@ picked = paired[paired["second"].eq("P1-original") | (
 display(picked[["first","second","delta_map50_95","ci95_low","ci95_high"]].round(3))
 '''
 }
+if private:
+    code[4] += '''
+private_image("datasets-authentic.jpg", "UIEB source and paired reference, and real TrashCan frames")
+private_image("trashcan-class-examples.jpg", "One annotated training frame per retained class")
+'''
+    code[6] += '''
+private_image("trashcan-pilot-boxes.png", "Conversion check using the pilot's archived YOLO labels")
+private_image("trashcan-letterbox.jpg", "Native boxes and the 640 × 640 input geometry")
+private_image("uieb-neighbors-flagged.png", "Archived HOG visual review")
+'''
+    code[13] += '''
+private_image("uieb-ablation-V3-V2.png", "V3–V2 color-loss ablation, archived PSNR extremes")
+for method in ("classic", "V2", "V3"):
+    private_image(f"uieb-extremes-{method}.png", f"{method}: strongest and weakest archived PSNR changes")
+
+# Report the recorded per-image metrics for the same representative UIEB frames.
+visual_root = Path("data/processed/phase_06-private/figures")
+selection = json.loads((visual_root / "uieb-figure_selection.json").read_text())
+score_rows = pd.read_csv(visual_root / "uieb-scores.csv", dtype={"id": str})
+representatives = score_rows[score_rows["id"].isin(selection["representative_ids"])]
+display(representatives.pivot(index="id", columns="method",
+                             values=["psnr", "ssim", "uiqm", "uciqe"]).round(3))
+'''
+    code[14] += '''
+private_image("trashcan-restoration-authentic.jpg", "Two matched native TrashCan outputs, Original / Classic / V1 / V2 / V3")
+for model in ("V1", "V2", "V3"):
+    private_image(f"trashcan-pilot-geometry-{model.lower()}.png", f"{model}: archived tile versus native pilot")
+'''
+    code[16] += '''
+private_image("v2-visuels-3.jpg", "Archived validation ground truth and three independently trained V2 detectors")
+'''
+    code[17] += '''
+private_image("mosaic-example.jpg", "Archived Mosaic validation comparison")
+private_image("freeze10-example.jpg", "Archived Freeze10 validation predictions")
+'''
+    supplements = {
+        4: "The UIEB samples come from the frozen validation inputs. TrashCan class examples show the saved normalized YOLO annotations projected back onto the original frames. Sources: Li et al. (UIEB), Hong et al. (TrashCan), and JAMSTEC/J-EDI (original TrashCan imagery).",
+        6: "The letterbox illustration uses an unchanged training frame and its saved annotation. Image and label coordinates receive the same scale and padding.",
+        13: "The figures and per-image metrics come from the same Reference 100 evaluation. Each earned score is read directly from the archived CSV. The reference is the comparison target.",
+        14: "The CycleGAN A-to-B generator produces each official restoration. Every variant was trained using two generators and two discriminators. The official output inventory is 450 CycleGAN and 150 Classic images on UIEB, plus 21,636 CycleGAN and 7,212 Classic images on TrashCan. This totals 29,448 restored images, including 7,362 Classic outputs. The 300 original and reference PNGs in the UIEB test export are additional.",
+        21: "Cases 01–04 were prespecified. Cases 05–08 illustrate a success, omissions, false positives and misses on small objects under the frozen selection rule. All panels show seed 42 at the fixed threshold. Cyan is ground truth, green is a correct match, orange is a class error, and pink is an unmatched prediction.",
+    }
+else:
+    supplements = {}
 for i,(title,body) in enumerate(sections,1):
+    if i in supplements:
+        body += "\n\n" + supplements[i]
     cells.append(M(f'<a id="phase-{i:02d}"></a>\n\n## {i:02d}. {title}\n\n{body}'))
     if i in code:
         cells.append(C(code[i]))
