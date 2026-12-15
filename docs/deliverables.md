@@ -67,4 +67,4 @@ La vérification 4D est terminée. Le dossier privé `data/processed/phase_04d-8
 
 ## Remise du 15 décembre 2026
 
-Voir la [checklist](final_submission_checklist.md), les [règles de remise des données](data_submission/README.md), le [notebook principal](../AquaVision_Smart_Final.ipynb) et [l’article IEEE](../report/main.tex). Le benchmark final prévoit 24 évaluations; P2 V3 est reporté. Les tables de test seront ajoutées au retour de l’export. Tous les poids et les planches avec pixels des datasets sont conservés en privé.
+Voir la [checklist](final_submission_checklist.md), les [règles de remise des données](data_submission/README.md), le [notebook principal](../AquaVision_Smart_Final.ipynb) et [l’article IEEE](../report/main.tex). Le benchmark final prévoit 24 évaluations; P2 V3 est reporté. Les tables de test ont été auditées et intégrées après réception de l’export. Tous les poids et les planches avec pixels des datasets sont conservés en privé.

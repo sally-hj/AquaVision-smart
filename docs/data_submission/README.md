@@ -25,4 +25,18 @@ Gray World plus Lab CLAHE is training-free. V1 is the reference CycleGAN; V2 add
 - [TrashCan publication](https://arxiv.org/abs/2007.08097) and [University of Minnesota distribution](https://conservancy.umn.edu/handle/11299/214865). Attribute Hong, Fulton, Sattar and JAMSTEC. Check the accompanying distribution terms before sharing source frames or derivatives. The notice was inaccessible through the final web check, so a public redistribution permission is unconfirmed.
 - [Upstream CycleGAN terms](../../third_party/cyclegan/LICENSE) and [Ultralytics license](https://github.com/ultralytics/ultralytics/blob/v8.3.228/LICENSE). Preserve the attribution for code reuse and review the applicable checkpoint terms before any redistribution. The project does not relicense the source data, its derivatives or third-party weights.
 
-At 5.69 GB free, the complete 7.177 GB cannot fit in the existing Google Drive. Keep the complete verified set on the Mac. For material the project is authorized to share, use the existing separate private Kaggle datasets with read access for the instructor; verify that each invite covers the particular dataset, not just a notebook. If the instructor requires Drive, put the small metadata and the authorized representative review pack in a restricted folder and arrange delivery of the complete archive set with the instructor. Do not remove project files to fit a quota. [Kaggle private datasets and collaborators](https://www.kaggle.com/docs/datasets)
+## Academic transfer under the current quota
+
+The 12 actual archive sizes and checksums were independently rechecked against the production inventory.
+
+| Transfer folder | Methods | ZIP files | Bytes |
+|---|---|---:|---:|
+| Primary Drive, restricted | Classic, V1 and V2 | 9 | 5,273,391,076 |
+| Second Drive owner or EMSI shared drive, restricted | V3 | 3 | 1,903,355,061 |
+| Total | All four | 12 | 7,176,746,137 |
+
+With authorization to share the derived images, give the instructor Reader access to both folders. Upload the metadata pack and this guide with the first folder. The second account must upload and own its three archives, or use a school shared drive with sufficient quota. This strategy provides all images and leaves room on the primary Drive. Verify both folders with a reader account. [Drive file ownership](https://support.google.com/drive/answer/2494892) · [Shared drives](https://support.google.com/a/users/answer/9310154)
+
+If the instructor accepts Kaggle, invite the instructor as a viewer of the four existing private condition datasets. Check that they provide all three splits, add the ZIP metadata and supply the four dataset links. Dataset access is granted separately from notebook access. [Kaggle private datasets and collaborators](https://www.kaggle.com/docs/datasets)
+
+The numeric results and metadata describe the images; the actual images are in the 12 grouped archives. Confirm academic transfer of derived TrashCan pixels under the source terms before enabling either arrangement. Keep source images and weights in controlled storage.

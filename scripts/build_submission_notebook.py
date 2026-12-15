@@ -29,20 +29,22 @@ The adversarial objective uses least squares. Cycle and identity reconstruction 
 ("YOLOv8n Object Detection","YOLOv8n fine-tunes identical COCO weights independently for 50 epochs per run, using 640 × 640 letterbox input, batches of 16, AdamW at 0.001, warmup of three epochs, cosine scheduling and train-only horizontal flipping. The best checkpoint maximizes validation mAP50–95. mAP50 tests IoU 0.50; mAP50–95 averages IoU 0.50 to 0.95. The frozen operating metrics use confidence 0.25 and IoU 0.50."),
 ("YOLO Training and Generalization","A common sample of 602 train frames and all 1,082 validation frames supports FP32 gap diagnostics where available. In V2, the gap grows from 80.16 points at the best checkpoints to 96.15 points at epoch 50. In the RGB audit 93.62% of train frames have their closest neighbor within the same video; eight classes appear in at most five training videos. Small gains across different validation domains cannot identify a downstream causal effect."),
 ("Corrective Experiments","Mosaic (seed 42, exact epoch 25) changes FP32 validation mAP50–95 from 5.92% to 3.22%, difference −2.70 points with paired 95% CI [−5.52, +0.15]. Freeze10 (best checkpoints, seed 42) reaches 4.92%, difference −1.00 points with CI [−3.97, +0.98]. Micro recall moves from 17.00% to 12.04% and 14.47%. They are development experiments. The official recipe keeps horizontal flipping without either correction."),
-("P1 — Frozen Detector Evaluation","The same validation-selected checkpoint per seed is applied to Original, Classic, V1, V2 and V3. The full matrix is 15 evaluations. Each contrast versus Original measures domain shift for a fixed detector."),
-("P2 — Retrained Detector Evaluation","Classic, V1 and V2 each train three independent detectors and evaluate matching domains, for nine evaluations. A paired difference versus same-domain P1 measures adaptation. P2 V3 was deferred before test scoring."),
-("Final Benchmark and Statistical Analysis","The frozen design specifies 24 evaluations, 13 contrasts, 1,082 paired test frames and 79 groups. Two thousand bootstrap draws repeat whole sequences jointly across seeds and methods. Sample SD across seeds measures training variability. Per-class metrics and small-object recall use the frozen labels and thresholds."),
-("Failure Analysis","A V2 validation example shows a container detected near the annotated location but predicted as unknown. Another shows a branch missed by all seeds at confidence 0.25. These illustrate classification errors and false negatives. Small-object recalls in the final test use a native area threshold of 1,024 pixels."),
-("Discussion","Color correction can reduce mean squared pixel error while smoothing local structure. Enhancements can also alter the input distribution or introduce textures. Validation shows the detector's generalization difficulty but cannot separate adaptation from restoration. The test comparisons use the same frame identities to separate those effects."),
+("P1 — Frozen Detector Evaluation","The same validation-selected checkpoint per seed is applied to Original, Classic, V1, V2 and V3. The full matrix is 15 evaluations. Each contrast versus Original measures domain shift for a fixed detector. Original reaches 1.331% mean mAP50–95. All three frozen CycleGAN conditions have lower point estimates. V1 falls by 0.422 points, with an unadjusted paired interval below zero. The V2 and V3 intervals cross zero."),
+("P2 — Retrained Detector Evaluation","Classic, V1 and V2 each train three independent detectors and evaluate matching domains, for nine evaluations. A paired difference versus same-domain P1 measures adaptation. All three point estimates increase with adaptation; each paired interval crosses zero. P2 Classic has the largest mAP50–95 estimate (1.831%). P2 V2 has the highest working-threshold precision (27.21%), recall (17.97%) and F1 (21.44%). P2 V3 was deferred before test scoring."),
+("Final Benchmark and Statistical Analysis","The frozen design specifies 24 evaluations, 13 contrasts, 1,082 paired test frames and 79 groups. Two thousand bootstrap draws repeat whole sequences jointly across seeds and methods. Sample SD across seeds measures training variability. Per-class metrics and small-object recall use the frozen labels and thresholds. V2 exceeds V1 by 0.299 points in P1 (95% CI [0.164, 0.742]) and 0.336 in P2 ([0.063, 1.057]). These individual intervals do not adjust for thirteen contrasts or variation across other restoration seeds. None of the comparisons to P1 Original has a wholly positive interval."),
+("Failure Analysis","Panel 02 shows two true positives for P2 V2 and no true positive in any P1 condition. Panel 05 shows a shared success. In panel 07 the frozen V1 and V2 detectors each output five unmatched wrapper boxes, whereas adapted Classic detects the annotated can. In panel 08 all eight conditions miss or misclassify both small objects. At confidence 0.25 and IoU 0.50, 466 of P2 V2's 489 pooled true positives are unknown instances. This class accounts for 509 of 907 ground-truth boxes. Named-class micro recall remains 1.93% for P2 V2. Small-object recall uses 191 native boxes with area below 1,024 px²."),
+("Discussion","Color correction can reduce mean squared pixel error while smoothing local structure. Enhancements can also alter the input distribution or introduce textures. Validation shows the detector's generalization difficulty but cannot separate adaptation from restoration. The matched test separates those effects. UIEB PSNR is highest for V3, while frozen V2 scores higher in detection. Better fidelity at the pixel level may coexist with lost contours; the darker areas and periodic patterns seen in restoration panels are plausible sources of domain shift, not established causes of individual errors. The most frequent class drives fixed-threshold counts, whereas mAP gives each class equal weight."),
 ("Limitations and Future Work","Persistent blur and periodic artifacts, limited scene diversity, rare classes, a single restoration seed, previous UIEB test consultation, and missing P2 V3 constrain interpretation. Further work can sample more sites and future sequences and rerun the generators across seeds."),
-("Conclusion","The official restoration series improves mean UIEB PSNR; V2/V3 partly recover the structural similarity lost by V1. Classical enhancement gives the largest mean SSIM. All detector conditions have weak validation performance; a downstream conclusion requires the paired TrashCan test."),
-("References and Reproducibility","[CycleGAN](https://junyanz.github.io/CycleGAN/) · [Color balance and fusion](https://doi.org/10.1109/TIP.2017.2759252) · [UIEB](https://doi.org/10.1109/TIP.2019.2955241) · [TrashCan](https://arxiv.org/abs/2007.08097) · [Ultralytics](https://github.com/ultralytics/ultralytics). Rebuild the report figures with python scripts/build_submission_results.py. See the [IEEE sources](report/main.tex), [data card](docs/data_card.md) and [evaluation guide](docs/phases/phase_05d.md).")
+("Conclusion","The official restoration series improves mean UIEB PSNR; V2/V3 partly recover the structural similarity lost by V1. Classical enhancement gives the largest mean SSIM. On the paired TrashCan test, CycleGAN does not establish a gain over original inputs. Adaptation raises matched-domain means but the intervals include zero. Highest observed mAP50–95 is 1.831% with Classic P2, compared with 1.331% for Original (difference +0.500 points; 95% CI [−0.027, +1.566]). The modest detector performance and class imbalance limit practical use."),
+("References and Reproducibility","[CycleGAN](https://junyanz.github.io/CycleGAN/) · [Color balance and fusion](https://doi.org/10.1109/TIP.2017.2759252) · [UIEB](https://doi.org/10.1109/TIP.2019.2955241) · [TrashCan](https://arxiv.org/abs/2007.08097) · [Ultralytics](https://github.com/ultralytics/ultralytics). Rebuild the report figures with python scripts/build_submission_results.py. Inspect the [CycleGAN training implementation](src/aquavision/training/reference_cyclegan.py), [YOLO training implementation](src/aquavision/detection/training.py), [frozen test evaluator](scripts/evaluate_trashcan_final.py), and [CPU audit](scripts/audit_trashcan_final.py). See the [IEEE sources](report/main.tex), [data card](docs/data_card.md) and [evaluation guide](docs/phases/phase_05d.md).")
 ]
 cells=[M("""# AquaVision Smart
 **Underwater Image Restoration and Marine Debris Detection**
 
 Salma Ait Haji · Hayat Lakbakbi  
 EMSI · IA & DATA · Supervisor: Oumaima Ouderhiri
+
+Salma Ait Haji carried out the project implementation and experiments.
 
 ## Quick Presentation Guide — 5 to 7 minutes
 
@@ -53,7 +55,7 @@ EMSI · IA & DATA · Supervisor: Oumaima Ouderhiri
 5. [Detector generalization and test protocols](#phase-15) · 100 s
 6. [Limitations and conclusion](#phase-23) · 40 s
 
-This notebook displays audited aggregates. The technical notebooks reproduce the experiments. The private review copy includes visual examples from the source datasets.
+Kaggle produced the archived model predictions and training logs. The code below reads the verified results, computes display tables, and shows figures. An offline CPU audit recomputed AP and the paired bootstrap from the archived records. Executing this notebook does not train models or run inference. Authentic dataset panels are embedded in the academic copy.
 """),M("## Contents\n\n"+"\n".join(f"{i:02d}. [{title}](#phase-{i:02d})" for i,(title,_) in enumerate(sections,1)))]
 setup="""from pathlib import Path
 import json
@@ -65,7 +67,8 @@ R = Path("report")
 D = json.loads((R / "tables/verified_results.json").read_text())
 T, U = D["trashcan"], D["uieb"]
 test_file = R / "tables/trashcan_final.json"
-TEST = json.loads(test_file.read_text()) if test_file.is_file() else None
+TEST = json.loads(test_file.read_text())
+print(f"Loaded {TEST['evaluations']} archived test evaluations; display only.")
 
 def plot(name):
     display(Image(filename=str(R / f"figures/{name}.png")))
@@ -79,12 +82,9 @@ def private_image(name, label):
         print(f"{label}: managed in the private review bundle.")
 
 def benchmark(protocol):
-    if not TEST:
-        print(f"{protocol} test pending; no estimates are available for this table.")
-        return
     values = pd.DataFrame(TEST["benchmark"])
     fields = ["model", "mAP50_mean", "mAP50_95_mean", "mAP50_95_sd",
-              "recall_mean", "ci95_low", "ci95_high"]
+              "precision_mean", "recall_mean", "f1_mean", "ci95_low", "ci95_high"]
     selected = values[values.model.str.startswith(protocol)][fields].copy()
     selected[fields[1:]] *= 100
     display(selected.round(3))
@@ -122,6 +122,7 @@ private_image("uieb-neighbors-flagged.png", "HOG neighbors flagged for review")'
 14:'''print(f'{T["sommes"]["images"]:,} images; {T["sommes"]["lots_verifies"]} verified batches; {T["sommes"]["lots_manquants"]} missing')
 print(f'{T["sommes"]["archives_octets"]/1e9:.3f} GB archived; modified labels: {T["sommes"]["labels_modifies"]}')
 private_image("trashcan-pilot.png", "TrashCan restoration pilot")''',
+15:'plot("yolo-architecture")',
 16:'''rows=pd.read_csv("report/tables/yolo_validation.csv")
 ap="metrics/mAP50-95(B)"
 display(rows.groupby("condition", sort=False)[["metrics/mAP50(B)",ap,"metrics/precision(B)",
@@ -134,29 +135,63 @@ plot("generalisation")''',
     columns=["Pilot","Checkpoint epoch","Reference mAP50–95 (%)",
              "Pilot mAP50–95 (%)","Pilot micro recall (%)"]))''',
 18:'plot("p1-p2-design")\nbenchmark("P1")',
-19:'benchmark("P2")',
-20:'''if TEST:
-    plot("draw-final")
-    plot("test-contrasts")
-    plot("test-per-class")
-    display(pd.DataFrame(TEST["contrasts"]).round(4))
+19:'benchmark("P2")\nplot("test-adaptation")',
+20:'''
+plot("draw-final")
+plot("test-contrasts")
+plot("test-per-class")
+paired = pd.DataFrame(TEST["contrasts"])
+delta_cols = ["delta_map50_95", "sd_seed_delta", "ci95_low", "ci95_high"]
+paired[delta_cols] *= 100
+display(paired.round(3).rename(columns={"delta_map50_95":"delta (points)"}))
+class_rows = pd.DataFrame(TEST["per_class"])
+class_rows["condition"] = class_rows["run"].str.rsplit("-s", n=1).str[0]
+for key in ("ap50_95", "recall"):
+    class_rows[key] = 100 * pd.to_numeric(class_rows[key])
+# The table uses a mean across the same three seeds for every category.
+class_table = class_rows.pivot_table(index="name", columns="condition", values=["ap50_95", "recall"])
+display(class_table.round(2))
+''',
+21:'''
+plot("test-confusion")
+plot("test-small-recall")
+breakdown = pd.DataFrame(TEST["class_breakdown"])
+breakdown[["unknown_tp_share", "named_recall"]] *= 100
+display(breakdown.round(2).rename(columns={"unknown_tp_share":"Unknown share of TP (%)",
+                                           "named_recall":"Named-class micro recall (%)"}))
+# These captions refer to the frozen sample and seed 42 in every condition.
+cases = [
+    "Prespecified: one object missed by every model",
+    "Prespecified: adapted V2 correctly localizes two unknown instances",
+    "Prespecified: a right-edge object is missed by every model",
+    "Prespecified: a small wrapper is missed or confused",
+    "Common success on the annotated unknown object",
+    "Four objects; P1 V1 misses them and P2 V2 recovers one",
+    "Multiple false positives for frozen V1 and V2; adapted Classic detects the can",
+    "Two small objects, neither correctly detected",
+]
+if PRIVATE_SWITCH:
+    for i, label in enumerate(cases, 1):
+        private_image(f"test-case-{i:02d}.jpg", f"Case {i:02d} — {label}")
 else:
-    print("Pending final TrashCan export. No test estimates have been substituted.")''',
-21:'''private_image("v2-visuels-3.jpg", "V2 validation: container classified as unknown")
-private_image("v2-visuels-6.jpg", "V2 validation: branch missed by all seeds")
-if TEST:
-    private_image("test-example.jpg", "Matched test predictions")''',
-24:'''if TEST:
-    display(pd.DataFrame(TEST["contrasts"])[["first","second","delta_map50_95","ci95_low","ci95_high"]].round(4))
-else:
-    print("Final downstream conclusions await the approved TrashCan test evaluation.")'''
+    display(pd.DataFrame({"Case": range(1,9), "Observed result": cases}))
+'''.replace("PRIVATE_SWITCH",str(private)),
+24:'''
+# These are the two comparisons that separate restoration from adaptation.
+picked = paired[paired["second"].eq("P1-original") | (
+    paired["first"].str.startswith("P2-") &
+    paired["first"].str[3:].eq(paired["second"].str[3:])
+)]
+display(picked[["first","second","delta_map50_95","ci95_low","ci95_high"]].round(3))
+'''
 }
 for i,(title,body) in enumerate(sections,1):
     cells.append(M(f'<a id="phase-{i:02d}"></a>\n\n## {i:02d}. {title}\n\n{body}'))
     if i in code:
         cells.append(C(code[i]))
 notebook=nb.v4.new_notebook(cells=cells,metadata={"kernelspec":{"display_name":"Python 3","language":"python","name":"python3"}})
-target=root/("data/processed/phase_06-private/delivery/AquaVision_Smart_Final.ipynb" if private else "AquaVision_Smart_Final.ipynb")
+target=root/("data/processed/phase_06-private/delivery/AquaVision_Smart_Final-academic-private.ipynb"
+             if private else "AquaVision_Smart_Final.ipynb")
 if "--execute" in sys.argv:
     NotebookClient(notebook, kernel_name="python3", timeout=120,
                    resources={"metadata":{"path":str(root)}}).execute()

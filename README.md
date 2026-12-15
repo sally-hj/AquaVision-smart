@@ -4,7 +4,7 @@
 
 A visual generative AI project at EMSI (IA & DATA). We ask whether underwater restoration helps a detector locate and classify marine debris when the model meets unseen video sequences.
 
-[Executed presentation notebook](AquaVision_Smart_Final.ipynb) · [IEEE paper sources](report/main.tex) · [Figures and validation tables](report) · [Data and access](docs/data_submission/README.md) · [Reproduction and delivery status](docs/final_submission_checklist.md)
+[Executed presentation notebook](AquaVision_Smart_Final.ipynb) · [IEEE paper sources](report/main.tex) · [Figures and result tables](report) · [Data and access](docs/data_submission/README.md) · [Submission and reproducibility](docs/final_submission_checklist.md)
 
 ![AquaVision Smart pipeline, from UIEB and TrashCan through image restoration, detection and paired test evaluation](report/figures/pipeline.png)
 
@@ -13,7 +13,7 @@ A visual generative AI project at EMSI (IA & DATA). We ask whether underwater re
 - A frozen, sequence-aware data preparation workflow with duplicate review on UIEB and identical labels and frame IDs across five TrashCan domains.
 - Three from-scratch CycleGAN variants and a non-learned Gray World + CLAHE baseline, with controlled architecture and training budgets across the learned variants.
 - Native-resolution generation and verification of 28,848 PNGs across four restoration conditions.
-- Twelve audited YOLOv8n training runs and a frozen final evaluation to isolate the input-domain change from retraining. The final TrashCan detector results are pending.
+- Twelve audited YOLOv8n training runs and a frozen final evaluation to isolate the input-domain change from retraining. The held-out benchmark covers 24 evaluations on 79 groups.
 
 ## How it works
 
@@ -52,9 +52,22 @@ Classic combines Gray World and Lab CLAHE. V1 uses adversarial, cycle and identi
 | V1 | 5.083 ± 1.548 |
 | V2 | 4.277 ± 0.817 |
 
+| TrashCan test | mAP50 (%) | mAP50–95, mean ± SD (%) | 95% CI (%) | Precision (%) | Recall (%) | F1 (%) |
+|---|---:|---:|---:|---:|---:|---:|
+| P1-original | 2.496 | 1.331 ± 0.122 | [1.061, 2.513] | 24.95 | 14.37 | 18.20 |
+| P1-classic | 2.921 | 1.728 ± 0.293 | [1.235, 3.416] | 23.64 | 8.27 | 12.25 |
+| P1-V1 | 1.631 | 0.909 ± 0.194 | [0.606, 1.876] | 11.71 | 5.59 | 7.56 |
+| P1-V2 | 2.238 | 1.208 ± 0.292 | [0.922, 2.434] | 20.44 | 8.31 | 11.79 |
+| P1-V3 | 2.058 | 1.084 ± 0.243 | [0.840, 2.136] | 20.63 | 9.41 | 12.89 |
+| P2-classic | 3.604 | 1.831 ± 0.424 | [1.304, 3.747] | 24.92 | 17.60 | 20.52 |
+| P2-V1 | 2.257 | 1.129 ± 0.263 | [0.932, 2.231] | 24.16 | 16.65 | 19.49 |
+| P2-V2 | 2.924 | 1.465 ± 0.135 | [1.204, 3.004] | 27.21 | 17.97 | 21.44 |
+
 <!-- VERIFIED_RESULTS_END -->
 
-UIEB uses 150 previously consulted test pairs. Validation YOLO runs have matched image IDs but different visual domains. High train–validation gaps, small class supports and cross-sequence variation limit generalization. The negative Mosaic and Freeze10 pilots are preserved as development evidence. The final TrashCan benchmark requires the approved test export.
+**CycleGAN did not establish a detection gain over Original.** Each frozen CycleGAN condition has lower mean mAP50–95 than P1 Original. P2 Classic has the highest mean (1.831% vs 1.331%; paired difference +0.500 points, 95% CI [−0.027, 1.566]). P2 V2 has the best F1 (21.44%) at confidence 0.25 and match IoU 0.50, with 466 of its 489 true positives in the unknown-instance class. These paired intervals are individual and unadjusted.
+
+UIEB uses 150 previously consulted test pairs. Validation YOLO runs have matched image IDs but different visual domains. High train–validation gaps, small class supports and cross-sequence variation limit generalization. The negative Mosaic and Freeze10 pilots are preserved as development evidence. The final TrashCan benchmark follows the plan frozen before inference.
 
 ## Repository map and reproduction
 
@@ -67,11 +80,15 @@ UIEB uses 150 previously consulted test pairs. Validation YOLO runs have matched
 | docs/ | Protocol, progress, data card, audit and handover |
 | report/ | English IEEE sources, numerical records and figures |
 
-Clone the repository and open the main notebook from the root. To regenerate its numerical figures and article tables, install matplotlib and NumPy, then run:
+For a quick review, open the rendered notebook above. To regenerate the figures, tables and notebook outputs locally with Python 3.12, run:
 
+    python3 -m venv .venv
+    source .venv/bin/activate
+    python -m pip install numpy matplotlib pandas ipykernel nbclient nbformat
     python scripts/build_submission_results.py
+    python scripts/build_submission_notebook.py --execute
 
-Open the individual technical notebooks to reproduce data preparation, training or evaluation with the documented inputs and commit IDs. Kaggle CUDA was used for official training. See the [final evaluation workflow](docs/phases/phase_05d.md) for package integrity, SHA approval and session resume. The [Overleaf instructions](report/README.md) cover report compilation.
+Open the individual technical notebooks to reproduce data preparation, training or evaluation with the documented inputs and commit IDs. Kaggle CUDA was used for official training. See the [final evaluation workflow](docs/phases/phase_05d.md) for package integrity, SHA approval and session resume. The [paper instructions](report/README.md) cover IEEE compilation and Overleaf. The academic paper and authorized data links are provided by the project owners once reader access is configured.
 
 ## Data and weights
 
@@ -83,4 +100,4 @@ Salma Ait Haji and Hayat Lakbakbi, EMSI · IA & DATA. Supervisor: Oumaima Ouderh
 
 The project uses the [official CycleGAN implementation](https://github.com/junyanz/pytorch-CycleGAN-and-pix2pix) at the commit pinned in its configuration, with the [upstream license](third_party/cyclegan/LICENSE). The detector uses [Ultralytics YOLOv8n and COCO weights](https://github.com/ultralytics/ultralytics) under the upstream AGPL-3.0 terms. The image-quality implementation adapts UIQM from the MIT-licensed [FUnIE-GAN repository](https://github.com/xahidbuffon/FUnIE-GAN). Dataset and method references appear in the [bibliography](report/references.bib).
 
-Generative AI assistance was used for code implementation and review, artifact analysis, and documentation. The empirical results come from recorded experiments; the submission separates measured outputs from interpretations and pending results.
+Generative AI assistance was used for code implementation and review, artifact analysis, and documentation. The results come from recorded experiments. An offline CPU audit recomputed AP and sequence-bootstrap intervals from the archived detections.

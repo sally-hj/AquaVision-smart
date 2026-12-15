@@ -9,8 +9,8 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-Underwater color attenuation and low contrast can conceal marine debris, while enhancement can introduce misleading texture. We study whether restoration improves detection under a controlled change of image domain. Three unpaired CycleGAN variants were trained from scratch on UIEB, with sequential inclusion of edge consistency and weak color regularization. Gray World with contrast-limited adaptive histogram equalization provides a non-learned comparator. On the 150 paired UIEB images revisited after a preliminary evaluation, the three generators improve mean PSNR over the original images, while their mean structural similarity remains below that of the originals. The sequence-separated TrashCan Instance experiment produced 28,848 restored frames and trained 12 independent YOLOv8n models across four input domains. A large development-set train--validation gap persists across restored domains. A frozen-detector test and a domain-adapted test distinguish the effect of image restoration from the effect of retraining.
-\InputIfFileExists{tables/test-abstract.tex}{}{The final TrashCan test results are pending. The reported detector results use validation only.}
+Underwater color attenuation and low contrast can conceal marine debris, while enhancement can introduce misleading texture. We assess a classical enhancement baseline and three unpaired CycleGAN variants trained from scratch on UIEB. The generators improve mean PSNR on 150 previously consulted UIEB pairs, while mean structural similarity remains below that of the originals. On a sequence-separated TrashCan test, 24 evaluations of YOLOv8n across three seeds distinguish the effects of changing image domain and retraining the detector.
+\input{tables/test-abstract.tex}
 \end{abstract}
 \begin{IEEEkeywords}
 underwater image enhancement, unpaired translation, CycleGAN, marine debris, domain shift, YOLO

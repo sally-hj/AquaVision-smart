@@ -152,5 +152,11 @@
 
 - P2 V2 clôturé après audit CPU des trois ZIP, 50 époques par graine et six poids rechargeables. Voir [l’audit V2](phases/phase_05c_v2.md).
 - Les 12 détecteurs sont vérifiés. Le plan prévoit 24 évaluations. V3 reste en restauration et en P1; P2 V3 est reporté avant scoring.
-- Le précontrôle CPU des 1 082 identifiants appariés et 12 poids a réussi. Les scores et figures du test TrashCan restent à recevoir. Voir [Phase 5D](phases/phase_05d.md).
+- Le précontrôle CPU des 1 082 identifiants appariés et 12 poids a réussi. Le benchmark final a ensuite été exécuté et vérifié localement. Voir [Phase 5D](phases/phase_05d.md).
 - Notebook de remise, sources IEEE, figures vérifiées et aide à la soutenance sont recensés dans la [checklist](final_submission_checklist.md).
+
+## 15 décembre 2026 — Évaluation finale et remise vérifiées
+
+- Les 24 évaluations et les 336 lignes par classe sont archivées. Empreintes des 12 checkpoints, 1 082 images appariées, 79 groupes et 907 annotations reconfirmées. Les 2 000 tirages et les treize contrastes ont été recalculés sur CPU, sans nouvelle prédiction. [Audit de phase 5D](phases/phase_05d.md#résultats-et-audit-de-clôture)
+- P2 Classic obtient la meilleure mAP50–95 moyenne (1,831 %). P2 V2 obtient le meilleur F1 au seuil fixé (21,44 %). Aucune condition ne démontre un gain global sur P1 Original. Les variantes restent comparées sur les mêmes séquences.
+- Notebook anglais avec sorties enregistrées, article IEEE compilé, version académique privée, métadonnées et guide oral mis à jour. Les liens externes et les droits de lecture dépendent des comptes de remise. [Checklist](final_submission_checklist.md)

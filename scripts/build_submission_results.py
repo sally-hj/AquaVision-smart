@@ -14,6 +14,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch
+from matplotlib.colors import LogNorm
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -58,13 +59,20 @@ def draw_design(kind):
         )
         notes = ("Cycle A: F(G(A)) → A; cycle B: G(F(B)) → B",
                  "Identity G(B), F(A) · bidirectional luminance edges (V2/V3) · color means (V3)")
-    else:
+    elif kind == "detection":
         rows = (
             ("P1 · Original train", "Best on original val", "Frozen YOLO per seed", "Five test domains"),
             ("P2 · Restored train", "Best on matching val", "Independent YOLO", "Matching test domain"),
         )
         notes = ("Same 1,082 frame IDs and labels in both protocols",
                  "P1: 5 domains × 3 seeds · P2: 3 domains × 3 seeds · 24 evaluations")
+    else:
+        rows = (
+            ("640 × 640\nletterboxed input", "Conv / C2f\nbackbone", "SPPF + multi-scale\nfeature fusion", "Anchor-free\nP3 / P4 / P5 heads"),
+            ("Native boxes\nand classes", "IoU matching and\nevaluation", "Class-aware NMS\nand inverse geometry", "Box distributions\nand class scores"),
+        )
+        notes = ("Top row left to right. Head outputs feed the lower row, which runs right to left.",
+                 "Scores and boxes are evaluated against the unchanged native annotations.")
     coords=(.13,.375,.625,.87)
     for y,row in zip((.75,.45),rows,strict=True):
         for i,(x,label) in enumerate(zip(coords,row,strict=True)):
@@ -72,8 +80,14 @@ def draw_design(kind):
                                        facecolor="#e8f4f6",edgecolor=COLORS[1]))
             ax.text(x,y,label,ha="center",va="center",fontsize=9)
             if i:
-                ax.annotate("",xy=(x-.116,y),xytext=(coords[i-1]+.115,y),
+                forward = kind != "yolo" or y > .5
+                ends = ((coords[i-1]+.115,y),(x-.116,y))
+                start, end = ends if forward else ends[::-1]
+                ax.annotate("",xy=end,xytext=start,
                             arrowprops={"arrowstyle":"->","color":COLORS[0],"lw":1.1})
+    if kind == "yolo":
+        ax.annotate("",xy=(coords[-1],.55),xytext=(coords[-1],.65),
+                    arrowprops={"arrowstyle":"->","color":COLORS[0],"lw":1.1})
     for y,line in zip((.21,.10),notes,strict=True):
         ax.text(.5,y,line,ha="center",va="center",fontsize=9,color=COLORS[0])
     return fig
@@ -102,8 +116,9 @@ def draw_data(data):
 
 
 def draw_restoration(data):
-    fig, axes = plt.subplots(1, 2, figsize=(8, 3.6), layout="constrained")
-    for axis, field, title in zip(axes, ("psnr", "ssim"), ("PSNR (dB)", "SSIM"), strict=True):
+    fig, axes = plt.subplots(2, 2, figsize=(7.8, 5.7), layout="constrained")
+    for axis, field, title in zip(axes.flat, ("psnr","ssim","uiqm","uciqe"),
+                                  ("PSNR (dB)","SSIM","UIQM","UCIQE"), strict=True):
         score = data["uieb"]["values"]
         parts = axis.boxplot([score[key][field] for key in ("raw","classic","V1","V2","V3")],
                              tick_labels=NAMES, patch_artist=True, widths=.55, flierprops={"markersize":2})
@@ -200,6 +215,38 @@ def draw_final_details(data):
     ax.tick_params(axis="x",labelrotation=35)
     fig.colorbar(im,ax=ax,label="Mean AP50–95 (%)")
     figures["test-per-class"]=fig
+    fig, ax=plt.subplots(figsize=(7.4,3.1),layout="constrained")
+    fields = ("recall_mean","small_recall_mean")
+    items = np.array([[100*r[key] for key in fields] for r in data["benchmark"]])
+    pos = np.arange(len(models))
+    ax.bar(pos-.18,items[:,0],.36,color=COLORS[0],label="All 907 annotations")
+    ax.bar(pos+.18,items[:,1],.36,color=COLORS[2],label="191 small annotations")
+    ax.set(xticks=pos,xticklabels=models,ylabel="Mean recall (%)",title="Fixed confidence 0.25 and match IoU 0.50")
+    ax.tick_params(axis="x",labelrotation=25)
+    ax.legend(frameon=False,fontsize=8)
+    figures["test-small-recall"]=fig
+    fig, ax=plt.subplots(figsize=(6.7,2.8),layout="constrained")
+    adapted = [r for r in rows if r["first"].startswith("P2-") and r["first"][3:] == r["second"][3:]]
+    for i,r in enumerate(adapted):
+        ax.hlines(i,100*r["ci95_low"],100*r["ci95_high"],color=COLORS[1],lw=2)
+        ax.scatter(100*r["delta_map50_95"],i,color=COLORS[0])
+    ax.axvline(0,color="#5d6470",ls="--")
+    ax.set(yticks=range(len(adapted)),yticklabels=[r["first"][3:] for r in adapted],
+           xlabel="P2 − P1 mAP50–95 (points; paired 95% CI)")
+    ax.invert_yaxis()
+    figures["test-adaptation"]=fig
+    fig, axes = plt.subplots(1, 2, figsize=(9,5.2), layout="constrained")
+    class_labels = [name.removeprefix("trash_").replace("_"," ") for name in categories]+["background"]
+    for ax, model in zip(axes, ("P1-original", "P2-V2"), strict=True):
+        counts = np.asarray([data["confusion"][f"{model}-s{seed}"] for seed in (42,43,44)]).sum(axis=0)
+        im = ax.imshow(np.ma.masked_less(counts,1),norm=LogNorm(vmin=1,vmax=1600),cmap="YlGnBu")
+        ax.set(xticks=range(len(class_labels)),xticklabels=class_labels,yticks=range(len(class_labels)),
+               yticklabels=class_labels if ax is axes[0] else [],xlabel="Predicted class",title=model)
+        ax.tick_params(axis="x",labelrotation=65,labelsize=7)
+        ax.tick_params(axis="y",labelsize=7)
+    axes[0].set_ylabel("Annotated class")
+    fig.colorbar(im,ax=axes,label="Count, pooled across seeds",shrink=.8)
+    figures["test-confusion"]=fig
     return figures
 
 
@@ -231,7 +278,29 @@ def load_test(path, expected):
             raise ValueError("The eight conditions are required.")
         summary["per_class"]=by_class
         summary["runs"]=runs
+        summary["confusion"]=json.loads(archive.read("confusion.json"))
+        summary["evaluation_runtime"]=json.loads(archive.read("evaluation-runtime.json"))
+        summary["archive_sha256"]=file_sha(path)
         return summary
+
+
+def file_sha(path):
+    with path.open("rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest()
+
+
+def add_class_breakdown(test):
+    unknown = "trash_unknown_instance"
+    breakdown = []
+    for row in test["benchmark"]:
+        group = [r for r in test["per_class"] if r["run"].rsplit("-s",1)[0] == row["model"]]
+        unknown_tp = sum(int(r["tp"]) for r in group if r["name"] == unknown)
+        all_tp = sum(int(r["tp"]) for r in group)
+        named_support = sum(int(r["support"]) for r in group if r["name"] != unknown)
+        breakdown.append({"model":row["model"], "total_tp":all_tp, "unknown_tp":unknown_tp,
+                          "unknown_tp_share":unknown_tp/all_tp,
+                          "named_recall":(all_tp-unknown_tp)/named_support})
+    test["class_breakdown"] = breakdown
 
 
 def tex_table(name, cols, rows):
@@ -274,11 +343,13 @@ def update_readme(data, test):
         scores=[100*r["best"][MAP] for r in runs]
         lines.append(f"| {name} | {mean(scores):.3f} ± {stdev(scores):.3f} |")
     if test:
-        lines += ["", "| TrashCan test | mAP50–95, mean ± sample SD (%) | Sequence-bootstrap 95% CI (%) |",
-                  "|---|---:|---:|"]
+        lines += ["", "| TrashCan test | mAP50 (%) | mAP50–95, mean ± SD (%) | 95% CI (%) | Precision (%) | Recall (%) | F1 (%) |",
+                  "|---|---:|---:|---:|---:|---:|---:|"]
         for row in test["benchmark"]:
-            lines.append(f"| {row['model']} | {100*row['mAP50_95_mean']:.3f} ± {100*row['mAP50_95_sd']:.3f} "
-                         f"| [{100*row['ci95_low']:.3f}, {100*row['ci95_high']:.3f}] |")
+            lines.append(f"| {row['model']} | {100*row['mAP50_mean']:.3f} "
+                         f"| {100*row['mAP50_95_mean']:.3f} ± {100*row['mAP50_95_sd']:.3f} "
+                         f"| [{100*row['ci95_low']:.3f}, {100*row['ci95_high']:.3f}] | "
+                         + " | ".join(f"{100*row[m+'_mean']:.2f}" for m in ("precision","recall","f1")) +" |")
     path = ROOT/"README.md"
     start, end = "<!-- VERIFIED_RESULTS_START -->", "<!-- VERIFIED_RESULTS_END -->"
     content = re.sub(rf"(?s){start}.*?{end}", lambda _: start+"\n\n"+"\n".join(lines)+"\n\n"+end, path.read_text())
@@ -291,43 +362,52 @@ def update_readme(data, test):
 
 
 def write_test_sections(test):
-    p1 = [r["first"].split("-",1)[1] for r in test["contrasts"] if r["ci95_low"]>0
-          and r["first"].startswith("P1-") and r["second"]=="P1-original"]
-    p2 = [r["first"].split("-",1)[1] for r in test["contrasts"] if r["ci95_low"]>0
-          and r["first"].startswith("P2-") and r["first"][3:]==r["second"][3:]]
-    a = ("The paired interval is wholly above zero for P1 "+", ".join(p1)+".") if p1 else (
-         "No P1 restoration contrast against the original has a wholly positive paired interval.")
-    b = ("Same-domain retraining has a wholly positive interval for "+", ".join(p2)+".") if p2 else (
-         "No same-domain P2 versus P1 contrast has a wholly positive paired interval.")
-    (TABLES/"test-abstract.tex").write_text(a+" "+b+"\n")
-    (TABLES/"test-conclusion.tex").write_text(a+" "+b+" The intervals are conditional on the study split and recipes.\n")
+    rows = {r["model"]: r for r in test["benchmark"]}
+    original, classic, v2 = (rows[key] for key in ("P1-original", "P2-classic", "P2-V2"))
+    diff = next(r for r in test["contrasts"] if r["first"]=="P2-classic" and r["second"]=="P1-original")
+    result = (f"Classic with adaptation attains {100*classic['mAP50_95_mean']:.2f}\\% mAP50--95 versus "
+              f"{100*original['mAP50_95_mean']:.2f}\\% for the original-input detector "
+              f"(paired difference {100*diff['delta_map50_95']:+.2f} points; 95\\% CI "
+              f"[{100*diff['ci95_low']:+.2f}, {100*diff['ci95_high']:+.2f}]).")
+    (TABLES/"test-abstract.tex").write_text(result+" All three CycleGAN transformations lower the frozen "
+        "detector's mean mAP50--95. No transformation or adaptation establishes a gain over the "
+        "original-input detector by the paired intervals.\n")
+    (TABLES/"test-conclusion.tex").write_text(
+        "CycleGAN enhancement did not demonstrate an improvement in marine-debris detection over the original-input "
+        "detector on this held-out benchmark. "+result+f" At the operating threshold, adapted V2 gives the highest "
+        f"mean F1 ({100*v2['f1_mean']:.2f}\\%). The frequent unknown-instance class limits the interpretation "
+        "of that F1 as evidence of reliable fine-grained recognition.\n")
     content = r"""
-The 24 prespecified evaluations used the same 1,082 test frames. Tables~\ref{tab:p1test} and~\ref{tab:p2test}
-report percentages, mean $\pm$ sample SD over three seeds. Figures~\ref{fig:test}--\ref{fig:testclasses} give
-sequence-bootstrap inference and mean AP by class. The full export includes operating precision and recall per class.
-\begin{table}[!t]\centering\small
-\caption{Frozen detector on the held-out frames}\label{tab:p1test}
-\input{tables/test-p1.tex}
-\end{table}
-\begin{table}[!t]\centering\small
-\caption{Restored-domain detectors on matching test frames}\label{tab:p2test}
-\input{tables/test-p2.tex}
-\end{table}
-\figurefile{draw-final.pdf}{Test mAP50--95 with 95 \% sequence-bootstrap intervals.}{fig:test}
-\figurefile{test-contrasts.pdf}{Prespecified paired contrasts and 95 \% percentile intervals.}{fig:contrasts}
+The 24 evaluations used the same 1,082 test frames (79 groups and 907 objects). Table~\ref{tab:test}
+reports all eight conditions. Fig.~\ref{fig:contrasts} shows the sequence-bootstrap contrasts.
+\begin{table*}[!t]\small\centering
+\caption{Held-out detection results in percent. Values are mean $\pm$ sample SD over three seeds. Precision, recall and F1 use confidence 0.25 and match IoU 0.50. The CI is for mean mAP50--95.}
+\label{tab:test}
+\input{tables/test-all.tex}
+\end{table*}
+\figurefile{test-contrasts.pdf}{Paired test differences in mAP50--95. Individual 95\% intervals do not account for multiplicity.}{fig:contrasts}
 \figurefile{test-per-class.pdf}{Mean test AP50--95 by class and condition across seeds.}{fig:testclasses}
 """
     (TABLES/"test-results-en.tex").write_text(content)
+    columns = ("mAP50","mAP50_95","precision","recall","f1")
+    table = [["Condition","mAP50","mAP50--95","Prec.","Recall","F1","95\\% CI"]]
+    for r in test["benchmark"]:
+        metrics = ["$%.2f\\pm%.2f$" % (100*r[m+"_mean"],100*r[m+"_sd"]) for m in columns]
+        ci = "$[%.2f,\\ %.2f]$" % (100*r["ci95_low"],100*r["ci95_high"])
+        table.append([r["model"],*metrics,ci])
+    tex_table("test-all","lrrrrrr",table)
 
 
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--test-report",type=Path)
+    ap.add_argument("--audit-report",type=Path)
     args=ap.parse_args()
     data=json.loads((TABLES/"verified_results.json").read_text())
     FIGURES.mkdir(exist_ok=True)
     figures={"pipeline": draw_pipeline(),"cyclegan-architecture": draw_design("architecture"),
-             "p1-p2-design": draw_design("detection"),"trashcan-distribution": draw_data(data),
+             "p1-p2-design": draw_design("detection"),"yolo-architecture": draw_design("yolo"),
+             "trashcan-distribution": draw_data(data),
              "uieb-distribution":draw_restoration(data),"cyclegan-training":draw_cyclegan(data),
              "yolo-validation":draw_detector(data),"generalisation":draw_generalisation(data)}
     test_path = TABLES/"trashcan_final.json"
@@ -335,13 +415,22 @@ def main():
         json.loads(test_path.read_text()) if test_path.is_file() else None)
     if test:
         if args.test_report:
+            if not args.audit_report:
+                ap.error("--audit-report is required for importing the final evaluation.")
+            audit = json.loads(args.audit_report.read_text())
+            if (audit["final_sha256"], audit["plan_sha256"], audit["bootstrap"], audit["evaluations"]) != (
+                    test["archive_sha256"], test["plan_sha256"], test["bootstrap"], test["evaluations"]):
+                raise ValueError("The audit does not certify this final result archive.")
+            test["resume_sha256"] = audit["resume_sha256"]
+            test["audit_native_box_check"] = {
+                "affected_run_images": sum(len(r["differences"]) for r in audit["native_crosscheck"].values()),
+                "native_tp_delta": sum(r["native_tp"]-r["archived_tp"] for r in audit["native_crosscheck"].values()),
+                "native_small_tp_delta": sum(r["native_small_tp"]-r["archived_small_tp"] for r in audit["native_crosscheck"].values()),
+            }
+            add_class_breakdown(test)
             test_path.write_text(json.dumps(test,allow_nan=False,indent=2)+"\n")
         figures["draw-final"]=draw_final(test)
         figures.update(draw_final_details(test))
-        for protocol in ("P1","P2"):
-            tex_table("test-"+protocol.lower(),"lrrr",[["Domain","mAP50","mAP50--95","Recall"]]+[
-                [r["model"].split("-",1)[1],*(f"${100*r[m+'_mean']:.2f}\\pm{100*r[m+'_sd']:.2f}$"
-                for m in ("mAP50","mAP50_95","recall"))] for r in test["benchmark"] if r["model"].startswith(protocol)])
         write_test_sections(test)
     for name, fig in figures.items():
         fig.savefig(FIGURES / f"{name}.pdf")
