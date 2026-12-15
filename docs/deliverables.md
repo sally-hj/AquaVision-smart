@@ -57,8 +57,14 @@ La vérification 4D est terminée. Le dossier privé `data/processed/phase_04d-8
 - [x] Code source, provenance, paramètres épinglés et notebooks d’entraînement P1/P2 documentés. Publier la révision du code et conserver son SHA complet. [Guides P1](phases/phase_05b.md) et [P2](phases/phase_05c.md)
 - [x] Données initiales et dérivés documentés avec manifeste, métadonnées, README, data card et empreintes. Conserver les données en privé et respecter les conditions indiquées par les sources. [Fiche de données](data_card.md)
 - [x] Trois runs P1 terminés, ZIP finaux, poids, paramètres, journaux et SHA-256 vérifiés. Temps d’entraînement et validation mesuré sur T4 de 2 h 24 min 17 s. Pilote Mosaic négatif archivé. [Audit P1](phases/phase_05b.md#bilan-final-des-trois-graines-p1) · [Bilan du pilote](phases/phase_05b_mosaic.md)
-- [ ] Archiver les 12 runs P2 avec leurs ZIP finaux, SHA-256, poids, paramètres et journaux. Totaliser le temps GPU réellement consommé, en distinguant l’entraînement avec validation, les essais et les évaluations.
+- [x] Trois runs P2 Classic terminés. ZIP finaux, SHA-256, poids et diagnostics vérifiés. Temps d’entraînement et validation sur T4 de 2 h 26 min 30 s. [Bilan Classic](phases/phase_05c_classic.md)
+- [x] Trois runs P2 V1 terminés. ZIP finaux, SHA-256, poids et diagnostics vérifiés. Temps d’entraînement et validation sur T4 de 2 h 29 min 33 s. [Bilan V1](phases/phase_05c_v1.md)
+- [ ] Archiver les six runs P2 V2 et V3 avec leurs ZIP finaux, SHA-256, poids, paramètres et journaux. Totaliser le temps GPU réellement consommé, en distinguant l’entraînement avec validation, les essais et les évaluations.
 - [ ] Signer le plan et le jeu de checkpoints avant l’évaluation TrashCan. Produire les analyses P1/P2 et par classe, les statistiques par graine et par séquence, les ablations V1/V2/V3 et les figures légendées. Documenter le test UIEB déjà consulté et la graine unique CycleGAN.
 - [x] Déclarer le code réutilisé, ses versions et licences, et l’assistance IA. [Provenance du README](../README.md#provenance)
 - [ ] Attribuer et faire relire les contributions réelles de chaque membre. Vérifier les licences, les crédits JAMSTEC et les modalités de remise des données restreintes.
 - [ ] Intégrer les sections au projet Overleaf, vérifier bibliographie et légendes, compiler l’article IEEE et remettre son PDF et ses sources. [Plan et sections de l’article](../report/outline.md)
+
+## Remise du 15 décembre 2026
+
+Voir la [checklist](final_submission_checklist.md), les [règles de remise des données](data_submission/README.md), le [notebook principal](../AquaVision_Smart_Final.ipynb) et [l’article IEEE](../report/main.tex). Le benchmark final prévoit 24 évaluations; P2 V3 est reporté. Les tables de test seront ajoutées au retour de l’export. Tous les poids et les planches avec pixels des datasets sont conservés en privé.

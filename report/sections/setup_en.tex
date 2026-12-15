@@ -1,0 +1,39 @@
+\section{Experimental Setup}
+The frozen UIEB split contains 640 train pairs, 100 validation pairs and 150 test pairs. Training uses 320 degraded images and 320 improved images from different groups, preserving the latent pairing only as metadata. Exact decoded-pixel matches are verified and grouped; reviewed near-duplicates are joined transitively. The paired image-quality evaluation uses identical bicubic geometry at $128\times128$ and measures the RGB bytes exported as PNG. UIEB test images were previously examined after the preliminary 30-epoch series. The official 100-epoch numbers constitute a re-evaluation on those images.
+
+TrashCan Instance contains 7,212 frames, 6,006 retained boxes from 14 classes and 312 video groups. Rows with no selected class remain valid negative examples. Splits group whole video identifiers; a rare-class-aware custom assignment replaces conflicting official splits. Native dimensions are $480\times270$ (3,967 frames) or $480\times360$ (3,245 frames). Conversion from COCO uses normalized YOLO center and size coordinates. Subpixel out-of-bounds boxes are clipped with corrections logged. The frozen labels, splits and image dimensions are preserved across all four transformations. The train/validation pilot selected native CycleGAN inference with mirror padding and removal of that padding after inference, due to tile seams, storage and runtime considerations. All 28,848 restored frames and 124 ZIP batches passed local integrity checks.
+
+\begin{table}[!t]
+\caption{Frozen dataset partitions}\label{tab:splits}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrr}
+\toprule
+Split & UIEB pairs & TrashCan frames/groups & Boxes \\
+\midrule
+Train & 640 & 5,048 / 152 & 4,152 \\
+Validation & 100 & 1,082 / 81 & 947 \\
+Test & 150 & 1,082 / 79 & 907 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\figurefile{trashcan-distribution.pdf}{Retained class counts and native bounding-box areas by partition.}{fig:classes}
+
+\begin{table}[!t]
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{Official training settings}\label{tab:train}
+\begin{tabular}{lll}
+\toprule
+Setting & CycleGAN & YOLOv8n \\
+\midrule
+Initialization & Random & COCO \\
+Seeds & 42 & 42, 43, 44 \\
+Input and batch & $128^2$, 1 & $640^2$, 16 \\
+Epochs & 100 & 50 \\
+Optimizer & Adam & AdamW \\
+Initial LR & $2\cdot10^{-4}$ & $10^{-3}$ \\
+Schedule & 50 constant + 50 linear & 3 warmup + cosine \\
+Selection & Val. PSNR & Val. mAP50--95 \\
+\bottomrule
+\end{tabular}
+\end{table}
+Kaggle Tesla T4 hosts the official GPU training. Python 3.13.16, PyTorch 2.11.0 with CUDA 13.0 and Ultralytics 8.3.228 were used in the recorded detector runs. The CycleGAN runtime uses the upstream source pinned by commit. Colab CPU was used for dataset preparation and paired evaluation. Local Apple Silicon CPU independently checked models and artifacts. All three CycleGAN runs completed 32,000 updates and logged 100 validation checkpoints. For YOLO the only train augmentation is horizontal flipping with probability 0.5; inference uses deterministic geometry. Both training budgets, seeds and selection criteria are shared within each applicable ablation.

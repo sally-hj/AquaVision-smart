@@ -1,0 +1,36 @@
+\section{Proposed Approach}
+Fig.~\ref{fig:pipeline} shows the two image datasets and the flow from training to measurement. The classical transform estimates an RGB gain $g_c=\mathrm{clip}(\bar\mu/\max(\mu_c,1),0.5,2)$ for channel $c$. After gain correction it applies CLAHE to the OpenCV Lab lightness channel, with clip limit 2 and an $8\times8$ tile grid. Neither operation mixes training with evaluation images.
+\figurefile{pipeline.pdf}{Overall restoration and detection protocol. Annotation geometry is shared across TrashCan conditions.}{fig:pipeline}
+
+\subsection{CycleGAN architecture and objectives}
+Each generator uses a width-64 ResNet with two downsampling blocks, six residual blocks and two transposed-convolution upsampling blocks. Two width-64 PatchGAN discriminators judge local patches rather than producing a single score per input. Let $A$ be a degraded image from domain A, $B$ be an unpaired improved image from domain B, $G\colon A\to B$ and $F\colon B\to A$. With an $L_1$ mean for both directions, the generator objective is
+\begin{align}
+ L^G_v &= L^G_{\mathrm{adv}}+10L_{\mathrm{cyc}}+5L_{\mathrm{id}}
+       +\lambda_e(v)L_e+\lambda_c(v)L_c,\\
+ L^G_{\mathrm{adv}}&=\mathbb{E}\{[D_B(G(A))-1]^2+[D_A(F(B))-1]^2\},\\
+ L_{\mathrm{cyc}}&=\|F(G(A))-A\|_1+\|G(F(B))-B\|_1,\\
+ L_{\mathrm{id}}&=\|G(B)-B\|_1+\|F(A)-A\|_1 .
+\end{align}
+The adversarial discriminators use squared real-to-1 and generated-to-0 penalties, with a buffer of 50 generated examples. The identity factor is $0.5$ times the cycle coefficient of 10. The edge discrepancy compares each input with its translation using horizontal and vertical luminance differences, averaged with equal weights. Denoting that discrepancy by $e$,
+$L_e=e(A,G(A))+e(B,F(B))$. Let $c(X)$ be spatial mean RGB with its mean across channels subtracted. Then $L_c=\|c(G(A))-c(B)\|_1+\|c(F(B))-c(A)\|_1$. The latter constrains channel statistics of unpaired samples; it uses no aligned target. V1 uses $(\lambda_e,\lambda_c)=(0,0)$, V2 $(1,0)$ and V3 $(1,0.1)$.
+\figurefile{cyclegan-architecture.pdf}{Bidirectional generators, patch discriminators, cycles and variant-specific constraints.}{fig:architecture}
+\begin{table}[!t]
+\centering\small
+\caption{Nested CycleGAN objectives}\label{tab:variants}
+\begin{tabular}{lccc}
+\toprule
+Variant & ResNet/PatchGAN & Edge & Color \\
+\midrule
+V1 & 64 channels & 0 & 0 \\
+V2 & 64 channels & 1 & 0 \\
+V3 & 64 channels & 1 & 0.1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Detector and two protocols}
+YOLOv8n starts from the same verified COCO weights for each independent run. In P1, each seed contributes one validation-selected detector trained on original images. Its weights remain fixed across all five test domains. P2 trains separate models from the same initialization on Classic, V1 and V2 for each seed and evaluates matching test domains. P2 minus same-domain P1 measures the effect of adaptation. Every comparison uses the same frame and annotation IDs. P2 V3 alone was deferred before downstream test scoring.
+\figurefile{p1-p2-design.pdf}{P1 keeps frozen detector weights across five test domains; P2 evaluates independent adapted detectors on matching domains.}{fig:p1p2}
+
+\subsection{Metrics and uncertainty}
+PSNR is $10\log_{10}(255^2/\mathrm{MSE})$ on RGB images; SSIM measures local luminance, contrast and structure~\cite{wang2004ssim}. UIQM and UCIQE summarize underwater contrast, sharpness or color cues without a reference and can reward excess contrast or saturation~\cite{panetta2016uiqm,yang2015uciqe}. Detection AP summarizes a precision--recall curve at an IoU criterion. mAP50--95 averages over present classes and IoUs 0.50 through 0.95; mAP50 uses 0.50. The final detector plan fixes FP32, letterboxing at 640, NMS IoU 0.70, AP confidence floor 0.001 and 100 retained detections per image for AP. Precision, recall and F1 use confidence 0.25 and matching IoU 0.50, plus per-class results and recall for boxes smaller than $32^2$ native pixels. Paired 95\% percentile intervals use 2,000 bootstrap replicates over whole sequences. The same draws enter each domain and seed, so the difference is paired and the interval describes sampling of sequences. Sample SD across three seeds separately describes training variation. Individual intervals are unadjusted for multiple comparisons.

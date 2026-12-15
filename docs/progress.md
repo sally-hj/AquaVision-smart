@@ -135,3 +135,22 @@
 - Les deux archives Audit-TrashCan et Freeze10 sont conservées hors Git. Vérification des empreintes de l’audit, des données originales de développement, des fréquences et des voisins RGB. Zéro doublon exact et zéro séquence identifiée commune. Les 4 726 voisins intra-vidéo sur 5 048 vues et la concentration de huit classes dans cinq vidéos ou moins limitent l’interprétation de l’écart de généralisation.
 - Le pilote Freeze10 de graine 42 a terminé 50 époques. Le meilleur poids déclaré à 15 atteint 4,92 % de mAP50–95 FP32 en validation, contre 5,92 % pour la référence. IC apparié recalculé et rappel micro inférieur. Le bilan léger n’inclut pas les poids du pilote. Décision confirmée de garder les trois runs officiels P1 et la recette sans Mosaic ni gel supplémentaire. [Bilan complet](phases/phase_05b_audit_trashcan.md)
 - P2 conserve la séquence automatisée de trois graines avec ses cinq jalons. Ajout du verrou de série, de la progression globale, des sorties groupées et du diagnostic FP32 commun sur `best.pt` et `last.pt`. Le test TrashCan et les 12 runs P2 restent réservés à l’exécution prévue. [Plan et notebook P2](phases/phase_05c.md)
+
+### P2 Classic vérifié
+
+- Les trois ZIP finaux de graines 42, 43 et 44 et les 150 époques concordent avec les journaux. Les `best.pt` sont aux époques 31, 18 et 20. Les six checkpoints rechargent sur CPU. Le temps T4 cumulé de train et validation est de 2 h 26 min 30 s.
+- La mAP50–95 native de validation vaut 4,648 % ± 0,606 point, contre 4,964 % ± 0,805 point sur P1 Original. Écart descriptif par graine de −0,316 ± 1,022 point entre deux domaines. Le diagnostic FP32 confirme un écart train–validation de 84,35 points au meilleur checkpoint et de 95,53 points au dernier en moyenne sur Classic. [Bilan et empreintes](phases/phase_05c_classic.md)
+- Classic est clôturé. Les neuf runs V1, V2 et V3 restent à exécuter, à commencer par V1 avec le même commit du notebook et la même recette. La comparaison applicative reste réservée au plan gelé. [Guide P2](phases/phase_05c.md)
+
+### P2 V1 vérifié · 15 décembre 2026
+
+- Les trois ZIP finaux et les SHA-256 concordent. Les 150 époques sont continues et finies. Les six checkpoints rechargent sur CPU. Les `best.pt` sont aux époques 12, 31 et 13. Temps cumulé T4 de train et validation de 2 h 29 min 33 s.
+- La mAP50–95 de validation native est de 5,083 % ± 1,548 point pour V1, contre 4,964 % ± 0,805 point sur Original et 4,648 % ± 0,606 point sur Classic. La graine 43 explique le léger avantage moyen. L’écart FP32 train–validation de V1 se creuse de 73,88 à 95,16 points entre le meilleur et le dernier checkpoint. [Bilan V1 et empreintes](phases/phase_05c_v1.md)
+- V1 est clôturé. Les six runs V2 et V3 restent à exécuter. Le paquet de développement V2 a été recontrôlé et le lancement utilise le même notebook et le même commit que Classic et V1. Le test TrashCan reste réservé au plan final gelé. [Guide P2](phases/phase_05c.md)
+
+## 15 décembre 2026 — V2 et préparation de la remise
+
+- P2 V2 clôturé après audit CPU des trois ZIP, 50 époques par graine et six poids rechargeables. Voir [l’audit V2](phases/phase_05c_v2.md).
+- Les 12 détecteurs sont vérifiés. Le plan prévoit 24 évaluations. V3 reste en restauration et en P1; P2 V3 est reporté avant scoring.
+- Le précontrôle CPU des 1 082 identifiants appariés et 12 poids a réussi. Les scores et figures du test TrashCan restent à recevoir. Voir [Phase 5D](phases/phase_05d.md).
+- Notebook de remise, sources IEEE, figures vérifiées et aide à la soutenance sont recensés dans la [checklist](final_submission_checklist.md).

@@ -1,0 +1,30 @@
+\section{Results}
+\subsection{UIEB benchmark and ablation}
+\begin{table}[!t]\centering\small
+\caption{UIEB test means after prior test exposure; $n=150$ per method.}\label{tab:uieb}
+\input{tables/restoration.tex}
+\end{table}
+Compared with the original frames, the mean paired PSNR differences for V1, V2 and V3 are respectively $+1.015$, $+1.293$ and $+1.487$ dB, with 95\% intervals $[0.116,1.792]$, $[0.370,2.119]$ and $[0.558,2.315]$. The V2--V1 and V3--V2 steps give $+0.277$ and $+0.195$ dB, respectively. Mean SSIM increases by 0.056 and 0.006 at these steps, yet remains below the original score. Classic attains the highest mean SSIM while its mean PSNR decreases by 1.407 dB. V3 has the highest UIQM, and V1 the highest UCIQE under the implemented scale. These no-reference results characterize the appearance transformations and do not establish better detection. The three official generators recorded 2.41, 2.50 and 2.48 h through their last updates. Best validation PSNR occurred at epochs 37, 26 and 25. The earlier 30-epoch runs were weaker on average but differed in implementation, architecture and optimization schedule as well as duration.
+
+\figurefile{uieb-distribution.pdf}{PSNR and SSIM distributions for 150 paired UIEB images per condition.}{fig:uieb}
+\figurefile{cyclegan-training.pdf}{Validation curves. Markers denote checkpoints selected by PSNR.}{fig:cyclegan}
+
+In the private visual sheets, V2 and V3 retain more coherent main edges in some scenes, while periodic texture, darkened regions and soft fine detail remain. For example, 493\_img\_ retains the outline of the fish but loses some local texture. The gain in 441\_img\_ is accompanied by less conspicuous patterning from V1 to V2, while 756\_img\_ shows soft boundaries and an amplified grid in restored water. Gray World plus CLAHE often preserves visible edges more closely, but may produce strong color or contrast changes. The train-gallery HOG audit used a validation-calibrated distance of 0.321. It flags one original, two Classic and two V1 outputs, with zero V2/V3 flags. The visual comparisons show similar underwater patterns but distinct content in the inspected flags. A low feature distance alone cannot establish a duplicate or rule out memorization.
+\IfFileExists{figures/private-restoration.png}{\figurefile{private-restoration.png}{Prespecified UIEB restoration examples; original, Classic, V1, V2, V3 and reference. Academic review copy.}{fig:private-ui}}{}
+
+\subsection{Detector development and validation}
+\begin{table*}[!t]\centering\small
+\caption{Native validation metrics in percent at the best checkpoint, mean $\pm$ sample SD across three seeds. Domains differ across conditions.}\label{tab:val}
+\input{tables/validation.tex}
+\end{table*}
+Each detector completed 50 epochs. Using the recorded training and validation durations, the 12 official runs consumed about 9.9 GPU-hours of measured epoch work. The development results in Table~\ref{tab:val} compare checkpoints on their respective validation domains. They cannot identify the causal effect of restoration on the frozen detector or adaptation to the same restored test frame.
+\figurefile{yolo-validation.pdf}{Validation mAP50--95; each style is one seed. Dots indicate the validation-selected checkpoints.}{fig:yolo}
+\figurefile{generalisation.pdf}{Diverging losses on V2 and FP32 generalization gaps for P2, where a common sample of 602 training frames was reevaluated.}{fig:gap}
+
+V2 selected epochs 19, 14 and 29. Across seeds, the FP32 train-minus-validation gap at the best checkpoint is 80.16 points and grows to 96.15 points at epoch 50. For example, seed 43 classification loss decreases from 4.795 to 0.198 on train and rises from 3.881 to 4.981 on validation. The fixed validation examples include an annotated container located near the prediction but classified as an unknown instance, and an annotated branch missed by all three V2 seeds at confidence 0.25. These cases distinguish localization failure from incorrect semantic classification. The panels are illustrative and are not prevalence estimates.
+\IfFileExists{figures/private-detection.jpg}{\figurefile{private-detection.jpg}{Fixed V2 validation example with a labeled container and three model outputs at confidence 0.25. Academic review copy.}{fig:private-yolo}}{}
+
+Mosaic and Freeze10 are separate single-seed development pilots. At the exact epoch 25, Mosaic changed validation mAP50--95 from 5.92\% to 3.22\%, an absolute difference of $-2.70$ points, with paired 95\% CI $[-5.52,0.15]$. At selected checkpoints, Freeze10 changed FP32 mAP50--95 from 5.92\% to 4.92\%, with paired CI $[-3.97,0.98]$. Micro recall moved from 17.00\% to 12.04\% and 14.47\%, respectively. These outcomes did not meet the prespecified progression criteria. The official recipe uses neither change.
+
+\subsection{Frozen and adapted detectors on TrashCan test}
+\InputIfFileExists{tables/test-results-en.tex}{}{The frozen plan contains 15 P1 and 9 P2 evaluations on the same 1,082 test frames. Test inference and paired results are pending. The final tables cover the five P1 conditions, the three adapted domains, 13 prespecified contrasts and all 14 classes. Validation numbers are reported separately.}
