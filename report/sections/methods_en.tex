@@ -31,6 +31,7 @@ V3 & 64 channels & 1 & 0.1 \\
 \subsection{Detector and two protocols}
 YOLOv8n starts from the same verified COCO weights for each independent run. In P1, each seed contributes one validation-selected detector trained on original images. Its weights remain fixed across all five test domains. P2 trains separate models from the same initialization on Classic, V1 and V2 for each seed and evaluates matching test domains. P2 minus same-domain P1 measures the effect of adaptation. Every comparison uses the same frame and annotation IDs. P2 V3 alone was deferred before downstream test scoring.
 The anchor-free detection heads operate at three feature-map scales. Convolutional and C2f backbone blocks feed spatial pyramid pooling; the neck fuses features across resolutions. The head predicts classes and box distributions. Class-aware non-maximum suppression and inverse letterboxing return detections to the native image grid.
+Figures~\ref{fig:yoloarchitecture} and~\ref{fig:p1p2} show the detector and the two protocols.
 \figurefile{yolo-architecture.pdf}{Simplified YOLOv8n detector and native-coordinate evaluation.}{fig:yoloarchitecture}
 \figurefile{p1-p2-design.pdf}{P1 keeps frozen detector weights across five test domains; P2 evaluates independent adapted detectors on matching domains.}{fig:p1p2}
 

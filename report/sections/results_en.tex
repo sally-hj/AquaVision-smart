@@ -6,11 +6,21 @@
 \end{table}
 Compared with the original frames, the mean paired PSNR differences for V1, V2 and V3 are respectively $+1.015$, $+1.293$ and $+1.487$ dB, with 95\% intervals $[0.116,1.792]$, $[0.370,2.119]$ and $[0.558,2.315]$. The V2--V1 and V3--V2 steps give $+0.277$ and $+0.195$ dB, respectively. Mean SSIM increases by 0.056 and 0.006 at these steps, yet remains below the original score. Classic attains the highest mean SSIM while its mean PSNR decreases by 1.407 dB. V3 has the highest UIQM, and V1 the highest UCIQE under the implemented scale. These no-reference results characterize the appearance transformations and do not establish better detection. The three official generators recorded 2.41, 2.50 and 2.48 h through their last updates. Best validation PSNR occurred at epochs 37, 26 and 25. The earlier 30-epoch runs were weaker on average but differed in implementation, architecture and optimization schedule as well as duration.
 
+Figures~\ref{fig:uieb} and~\ref{fig:cyclegan} show the paired metric distributions and the generator validation curves.
 \figurefile{uieb-distribution.pdf}{Distributions of the four image metrics for 150 paired UIEB images per condition.}{fig:uieb}
 \figurefile{cyclegan-training.pdf}{Validation curves. Markers denote checkpoints selected by PSNR.}{fig:cyclegan}
 
 In the private visual sheets, V2 and V3 retain more coherent main edges in some scenes, while periodic texture, darkened regions and soft fine detail remain. For example, 493\_img\_ retains the outline of the fish but loses some local texture. The gain in 441\_img\_ is accompanied by less conspicuous patterning from V1 to V2, while 756\_img\_ shows soft boundaries and an amplified grid in restored water. Gray World plus CLAHE often preserves visible edges more closely, but may produce strong color or contrast changes. The train-gallery HOG audit used a validation-calibrated distance of 0.321. It flags one original, two Classic and two V1 outputs, with zero V2/V3 flags. The visual comparisons show similar underwater patterns but distinct content in the inspected flags. A low feature distance alone cannot establish a duplicate or rule out memorization.
-\IfFileExists{figures/private-restoration.png}{\figurefile{private-restoration.png}{Prespecified UIEB restoration examples; original, Classic, V1, V2, V3 and reference. Academic review copy.}{fig:private-ui}}{}
+\IfFileExists{figures/private-restoration.png}{
+Figures~\ref{fig:private-ui} and~\ref{fig:private-artifacts} show prespecified examples and extreme differences, respectively.
+\widefigurefile{private-restoration.png}{Prespecified UIEB test examples in the 128-pixel evaluation grid. Columns show Original, Classic, CycleGAN V1, V2, V3, and Reference. UIEB images and references are credited to Li et al.}{fig:private-ui}
+\widefigurefile{private-artifacts.png}{Examples selected by paired PSNR differences between V3 and V2. Changes in hue, local blur and periodic texture coexist with gains on some image pairs. Source: UIEB, Li et al.}{fig:private-artifacts}
+}{}
+\IfFileExists{figures/private-trashcan-restoration.jpg}{
+Figure~\ref{fig:private-trashcan} shows native TrashCan outputs aligned with the original frame in each row.
+\widefigurefile{private-trashcan-restoration.jpg}{Two matched TrashCan frames. Columns show Original, Gray World plus CLAHE, and CycleGAN V1, V2, and V3. The A-to-B generator produced each CycleGAN output. Original imagery: JAMSTEC/J-EDI, distributed as TrashCan by Hong et al.}{fig:private-trashcan}
+}{}
+The official output inventory contains 450 UIEB and 21,636 TrashCan CycleGAN restorations, plus 7,362 classical outputs (150 UIEB and 7,212 TrashCan). The total of 29,448 restored images excludes the archived UIEB originals and references. Each CycleGAN was trained with two generators and two discriminators. Inference uses its A-to-B generator.
 
 \subsection{Detector development and validation}
 \begin{table*}[!t]\centering\small
@@ -18,6 +28,7 @@ In the private visual sheets, V2 and V3 retain more coherent main edges in some 
 \input{tables/validation.tex}
 \end{table*}
 Each detector completed 50 epochs. Using the recorded training and validation durations, the 12 official runs consumed about 9.9 GPU-hours of measured epoch work. The development results in Table~\ref{tab:val} compare checkpoints on their respective validation domains. They cannot identify the causal effect of restoration on the frozen detector or adaptation to the same restored test frame.
+Figures~\ref{fig:yolo} and~\ref{fig:gap} show the validation trajectories and the train--validation gap.
 \figurefile{yolo-validation.pdf}{Validation mAP50--95; each style is one seed. Dots indicate the validation-selected checkpoints.}{fig:yolo}
 \figurefile{generalisation.pdf}{Diverging losses on V2 and FP32 generalization gaps for P2, where a common sample of 602 training frames was reevaluated.}{fig:gap}
 
@@ -28,6 +39,10 @@ Mosaic and Freeze10 are separate single-seed development pilots. At the exact ep
 
 \subsection{Frozen and adapted detectors on TrashCan test}
 \input{tables/test-results-en.tex}
+\IfFileExists{figures/draw-final.pdf}{
+Figure~\ref{fig:final-detection-benchmark} shows the eight test means with their group-bootstrap intervals.
+\figurefile{draw-final.pdf}{Mean test mAP50--95 and 95\% sequence-bootstrap intervals for all eight conditions.}{fig:final-detection-benchmark}
+}{}
 
 \textit{Frozen detector.} Original yields 1.331\% mAP50--95. Frozen V1, V2 and V3 reach 0.909\%, 1.208\%, and 1.084\%, respectively. Relative to Original, V1 loses 0.422 points (95\% CI $[-1.066,-0.020]$); the V2 and V3 intervals include zero. Classic has the highest frozen mean, 1.728\% (difference $+0.397$ points; CI $[-0.068,1.232]$), with lower fixed-threshold recall than Original.
 
@@ -36,5 +51,9 @@ Mosaic and Freeze10 are separate single-seed development pilots. At the exact ep
 \textit{Class imbalance and small objects.} Adapted V2 achieves the largest fixed-threshold means for precision (27.21\%), recall (17.97\%) and F1 (21.44\%). However, 466 of its 489 pooled true positives (95.3\%) are unknown instances. This category accounts for 509 of 907 test annotations (56.1\%); named-class micro recall with V2 is 1.93\%. Across conditions, 81.6--96.0\% of true positives come from unknown instances. Eight named classes, including bottle, cup, pipe and tarp, have no true positives at the operating threshold in any run. Some retain nonzero AP at lower confidence scores. Classic P2 and V2 P2 yield 26.00\% and 25.13\% small-object recall on 191 annotations, versus 17.80\% for Original. These descriptive comparisons cover all classes, including unknown.
 
 \textit{Representative outcomes.} In private panel 02, V2 P2 correctly detects two of three unknown instances and all frozen runs miss all three. Panel 05 shows a correct match by every condition. In panel 07, frozen V1 and V2 each produce five unmatched wrapper detections, while adapted Classic correctly detects the can. Panel 08 shows a small branch and a small tarp missed or assigned another class by all conditions. These panels follow the frozen selection rule and illustrate errors rather than estimate their frequency.
-\IfFileExists{figures/private-test-success.jpg}{\figurefile{private-test-success.jpg}{Case 02, where adapted V2 recovers two unknown objects missed by all frozen models. Academic review copy.}{fig:private-test-success}}{}
-\IfFileExists{figures/private-test-failure.jpg}{\figurefile{private-test-failure.jpg}{Case 08, where the small branch and tarp have no correct match in any condition. Academic review copy.}{fig:private-test-failure}}{}
+\IfFileExists{figures/private-test-success.jpg}{
+Figures~\ref{fig:private-test-success}, \ref{fig:private-test-false}, and~\ref{fig:private-test-failure} show matched views with seed 42. Cyan boxes are ground truth, green marks a correct match, orange marks a class error, and pink marks an unmatched prediction.
+\widefigurefile{private-test-success.jpg}{Prespecified case 02. Adapted V2 recovers two unknown instances missed by every frozen detector. Source frames: TrashCan, Hong et al.; original imagery: JAMSTEC/J-EDI.}{fig:private-test-success}
+\widefigurefile{private-test-false.jpg}{Case 07 selected by the frozen false-positive rule. P1 V1 and P1 V2 each show five unmatched wrapper predictions. Adapted Classic detects the annotated can. Source frames: TrashCan and JAMSTEC/J-EDI.}{fig:private-test-false}
+\widefigurefile{private-test-failure.jpg}{Case 08 selected by the frozen small-object omission rule. Selected conditions illustrate the small branch and tarp, for which the full eight-condition panel has no correct match. Source frames: TrashCan and JAMSTEC/J-EDI.}{fig:private-test-failure}
+}{}

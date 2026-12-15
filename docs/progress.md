@@ -160,3 +160,9 @@
 - Les 24 évaluations et les 336 lignes par classe sont archivées. Empreintes des 12 checkpoints, 1 082 images appariées, 79 groupes et 907 annotations reconfirmées. Les 2 000 tirages et les treize contrastes ont été recalculés sur CPU, sans nouvelle prédiction. [Audit de phase 5D](phases/phase_05d.md#résultats-et-audit-de-clôture)
 - P2 Classic obtient la meilleure mAP50–95 moyenne (1,831 %). P2 V2 obtient le meilleur F1 au seuil fixé (21,44 %). Aucune condition ne démontre un gain global sur P1 Original. Les variantes restent comparées sur les mêmes séquences.
 - Notebook anglais avec sorties enregistrées, article IEEE compilé, version académique privée, métadonnées et guide oral mis à jour. Les liens externes et les droits de lecture dépendent des comptes de remise. [Checklist](final_submission_checklist.md)
+
+## 15 décembre 2026 — Remise illustrée et archivage local
+
+- Notebook académique exécuté avec les 25 sections et huit planches TrashCan authentiques. Article IEEE compilé en dix pages, avec les comparaisons UIEB et les images générées de TrashCan.
+- Dossier de remise assemblé hors Git dans Documents. Copie vérifiée sur 15 857 fichiers inventoriés, représentant environ 10,13 Go inventaire inclus. Les 12 ZIP TrashCan et leurs 124 lots couvrent les 28 848 restaurations. Les 7 212 originaux de travail et leurs labels YOLO ont été vérifiés.
+- Les sources UIEB locales couvrent 420 originaux et 420 références. Sur les 900 PNG du test officiel, 42 correspondent octet pour octet au manifeste. Les 858 autres sont à récupérer depuis Drive. Le [notebook Colab CPU](../notebooks/06_recuperer_uieb_archive_colab.ipynb) vérifie et recopie l’export sans inférence. Les 300 planches de validation sont archivées dans les résultats CycleGAN.
