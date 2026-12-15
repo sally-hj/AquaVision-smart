@@ -167,6 +167,104 @@ de validation dans chaque domaine. Les écarts entre train
 et validation et entre les deux checkpoints sont rapportés
 séparément des performances finales sur le test.
 
+\subsubsection{Validation de P2 Classic}
+
+Les trois détecteurs P2 entraînés sur les images traitées
+par Gray World et CLAHE terminent chacun 50 époques, pour
+2 h 26 min 30 s d'entraînement et validation sur Tesla T4.
+Les checkpoints sont sélectionnés aux époques 31, 18 et
+20 selon la mAP50--95 sur la validation Classic.
+
+\begin{table*}[t]
+\centering
+\caption{Validation native de P2 Classic aux meilleurs checkpoints. Les métriques sont exprimées en pourcentage et leurs écarts-types en points. Le delta compare la mAP50--95 de P2 Classic à celle de P1 sur les images originales de même graine.}
+\label{tab:p2-classic-validation}
+\begin{tabular}{lrrrrrr}
+\hline
+Graine & Époque & mAP50 & mAP50--95 & Delta vs P1 & Précision & Rappel \\
+\hline
+42 & 31 & 6,805 & 4,453 & $-1,411$ & 5,914 & 20,545 \\
+43 & 18 & 6,720 & 4,163 & $-0,149$ & 13,394 & 11,874 \\
+44 & 20 & 7,805 & 5,327 & $+0,612$ & 10,005 & 9,962 \\
+Moy. et écart-type & $23,00\pm7,00$ & $7,110\pm0,603$ &
+$4,648\pm0,606$ & $-0,316\pm1,022$ & $9,771\pm3,745$ & $14,127\pm5,640$ \\
+\hline
+\end{tabular}
+\end{table*}
+
+P2 Classic et P1 Original utilisent les mêmes identifiants
+et annotations de validation dans deux domaines d'image.
+Le delta du tableau \ref{tab:p2-classic-validation} associe
+le changement de domaine et le réentraînement. Le rappel
+natif moyen augmente surtout pour la graine 42, dont la
+précision diminue. Ces métriques sont mesurées au point
+sélectionné par le F1 moyen de chaque modèle. La comparaison
+de l'adaptation utilisera P2 Classic et P1 sur les mêmes
+images restaurées dans le test gelé.
+
+En FP32 sur les 602 vues du train, la mAP50--95 de Classic
+passe en moyenne de 88,98~\% avec le meilleur checkpoint
+à 98,73~\% avec le dernier. Sur les 1\,082 vues de validation,
+elle passe de 4,63~\% à 3,20~\%, soit $-1,44\pm0,38$ point
+sur les trois différences. L'écart train moins validation
+s'élargit de 84,35 à 95,53 points. Les trois courbes montrent
+une baisse de la perte de classification sur le train et une
+hausse en validation après leur meilleure époque. Le
+surapprentissage persiste avec Classic. Les planches
+montrent des omissions récurrentes et des vêtements ou
+récipients localisés mais classés comme déchets inconnus.
+Ces constats de validation restent descriptifs. L'effet de
+la restauration sera estimé sur le test selon les contrastes
+appariés préétablis.
+
+\subsubsection{Validation de P2 V1}
+
+Les trois détecteurs P2 V1 terminent chacun 50 époques
+avec la recette de Classic. Les meilleurs checkpoints de
+validation V1 se situent aux époques 12, 31 et 13. Le temps
+cumulé d'entraînement et validation sur T4 est de
+2 h 29 min 33 s.
+
+\begin{table*}[t]
+\centering
+\caption{Validation native de P2 V1 aux meilleurs checkpoints. La mAP, la précision et le rappel sont en pourcentage et leurs écarts-types en points. Les autres colonnes de delta comparent la mAP50--95 de V1 avec les références de même graine.}
+\label{tab:p2-v1-validation}
+\begin{tabular}{lrrrrrrr}
+\hline
+Graine & Époque & mAP50 & mAP50--95 & V1 $-$ Original & V1 $-$ Classic & Précision & Rappel \\
+\hline
+42 & 12 & 5,993 & 3,866 & $-1,998$ & $-0,587$ & 24,573 & 11,404 \\
+43 & 31 & 10,384 & 6,825 & $+2,513$ & $+2,662$ & 28,846 & 11,548 \\
+44 & 13 & 6,747 & 4,557 & $-0,158$ & $-0,770$ & 15,101 & 13,359 \\
+Moy. et écart-type & $18,67\pm10,69$ & $7,708\pm2,348$ & $5,083\pm1,548$ &
+$0,119\pm2,268$ & $0,435\pm1,931$ & $22,840\pm7,034$ & $12,104\pm1,090$ \\
+\hline
+\end{tabular}
+\end{table*}
+
+La hausse moyenne de mAP50--95 de V1 dans le tableau
+\ref{tab:p2-v1-validation} provient de la graine 43.
+Les graines 42 et 44 restent en dessous des deux
+comparateurs. La précision native augmente aux points
+de fonctionnement propres aux modèles. Les comparaisons
+sur ces domaines de validation combinent la transformation
+d'image et l'adaptation du détecteur.
+
+Au meilleur checkpoint, la mAP50--95 FP32 de V1 atteint
+78,95~\% sur les 602 vues du train et 5,07~\% sur les
+1\,082 vues de validation, en moyenne. Au dernier, elle
+atteint respectivement 98,73~\% et 3,57~\%.
+L'écart train moins validation se creuse de 73,88 à
+95,16 points, au voisinage des 95,53 points de Classic
+en fin d'entraînement. Les pertes de classification
+continuent à baisser au train et remontent en validation.
+Les planches confirment des confusions de classe même
+lorsque la géométrie de la boîte est correcte. Une
+branche visible reste omise et certains fonds présentent
+une trame accentuée. L'analyse de l'adaptation sera menée
+avec P2 V1 et P1 sur les mêmes images de test restaurées
+par V1, selon le plan gelé.
+
 \subsubsection{Portée de l'évaluation}
 
 L'évaluation finale sur TrashCan est réservée à des

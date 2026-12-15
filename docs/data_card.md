@@ -31,3 +31,7 @@ Les 12 archives groupées de 7,177 Go contiennent 124 lots. Le contrôle CPU com
 ## Transport privé pour le détecteur P2
 
 Les quatre ZIP de développement contiennent chacun 5 048 PNG de train et 1 082 PNG de validation issus de la génération native, avec les mêmes labels YOLO et les mêmes identifiants que le gel TrashCan. Deux dimensions natives figurent dans le gel, 480 × 270 et 480 × 360. Chaque paquet contient le manifeste des empreintes des images et labels, le YAML, les métadonnées du gel et un README. Le test reste dans les archives privées de phase 4, sur le Mac. Les paquets P2 sont destinés à des datasets Kaggle privés à usage académique. [Tailles, provenance et import](phases/phase_05c.md)
+
+## Handover of the generated edition
+
+The verified data contain 28,848 overlays-free native-resolution PNGs in 12 grouped archives (7.177 GB). Each condition has 5,048 training, 1,082 validation and 1,082 test images. Exact label bytes, identifiers, source geometry and splits are retained. There are 14 kept classes and 312 identified video groups. The deployment study includes V3 in P1; no V3 detector retraining is part of the final P2 scope. The [English handover instructions](data_submission/README.md) cover metadata, checksums, extraction and restricted access.

@@ -1,0 +1,31 @@
+\section{Related Work}
+\subsection{Underwater enhancement by color correction and fusion}
+Ancuti et al.~\cite{ancuti2018color} use color balance and a multiscale fusion of transformations derived from a single degraded photograph. The work illustrates why contrast and color can be corrected without paired supervision. Our comparator is more compact. It combines Gray World gains with CLAHE on luminance. Its results cannot be attributed to the full fusion procedure in their paper.
+
+\subsection{Unpaired image translation}
+Zhu et al.~\cite{zhu2017cyclegan} formulate bidirectional adversarial translation with cycle consistency. Approximate invertibility reduces ambiguity in the mapping between domains. It does not ensure conservation of object contours in either forward image. We use the upstream ResNet and PatchGAN implementation and add explicit edge differences and global color regularization as two nested ablations.
+
+\subsection{Paired evaluation on UIEB}
+Li et al.~\cite{li2020uieb} provide 890 degraded images with improved reference images and a separate challenging subset. The paired portion supports pixel-aligned PSNR and SSIM evaluation. The references are selected enhancement targets and do not measure physical scene radiance. We preserve pairs for validation and test. The training domains draw from disjoint scene groups, so their supervised targets are never used.
+
+\subsection{Marine debris detection on TrashCan}
+Hong et al.~\cite{hong2020trashcan} provide underwater frames with instance and material labels. Their benchmarks establish the value of detailed underwater annotations for object detection. Our use of 14 mapped debris classes and a custom sequence-level holdout changes both class averaging and scene overlap. Published benchmark scores cannot be interpreted as directly comparable to the numbers here.
+
+\subsection{Compact detector and transfer learning}
+Ultralytics YOLOv8~\cite{jocher2023yolov8} supplies an anchor-free one-stage detector with classification and localization heads. COCO initialization is used for a small, repeatable detector budget. We retain YOLOv8n for all conditions and measure restoration effects across three independent detector seeds. Image restoration models are separately trained from scratch.
+
+\begin{table}[!t]
+\caption{Roles of prior work in the study}\label{tab:prior}
+\centering\small
+\begin{tabular}{ll}
+\toprule
+Work & Role in this study \\
+\midrule
+Ancuti et al. & Classical enhancement context \\
+Zhu et al. & Unpaired translation backbone \\
+Li et al. & Paired restoration benchmark \\
+Hong et al. & Detection dataset \\
+Ultralytics & Consistent detector implementation \\
+\bottomrule
+\end{tabular}
+\end{table}

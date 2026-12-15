@@ -1,6 +1,8 @@
 # Phase 5C · Détecteurs P2 sur les quatre restaurations
 
-Les trois détecteurs P1 ont passé la [vérification de clôture](phase_05b.md#bilan-final-des-trois-graines-p1). Lancer d’abord le classique avec le dataset privé `aquavision-trashcan-p2-classic` et le SHA du commit publiant le notebook avec suivi global. Les trois runs classic sont indépendants des poids entraînés en P1. L’[audit de développement](phase_05b_audit_trashcan.md) et les pilotes Mosaic et Freeze10 motivent la conservation de la recette officielle.
+Les trois détecteurs P1 ont passé la [vérification de clôture](phase_05b.md#bilan-final-des-trois-graines-p1). Les runs Classic et V1 ont terminé leurs 50 époques et leurs meilleurs poids sont vérifiés. [Bilan Classic](phase_05c_classic.md) · [Bilan V1](phase_05c_v1.md)
+
+Pour V2, garder le commit d’exécution de Classic et V1 `4f026014c7e81733c265dac99d4b7114c3b2024b` et rattacher `aquavision-trashcan-p2-v2`. En cellule 1, mettre `CONDITION = "V2"` et `SOURCE = Path("/kaggle/input/datasets/salmaaithaji/aquavision-trashcan-p2-v2")`, ou le chemin réel de l’entrée affichée sur Kaggle. Garder les trois graines et la série 01. En cellule 7, utiliser `CONDITION_DIAGNOSTIC = "V2"`. Le contrôle local du paquet V2 confirme les mêmes identifiants, groupes, dimensions et labels que V1 dans les deux partitions de développement. L’[audit de développement](phase_05b_audit_trashcan.md) et les pilotes Mosaic et Freeze10 motivent la conservation de la recette officielle.
 
 Le témoin original est partagé avec P1. Pour chaque domaine restauré, trois instances YOLOv8n repartent du même fichier COCO et d’un optimiseur neuf, aux graines 42, 43 et 44. Les 12 runs utilisent la recette P1 épinglée. Chaque modèle voit les 5 048 images du train et les 1 082 images de validation de son domaine. Les mêmes identifiants, labels et séquences servent dans les cinq conditions. Le choix de `best.pt` suit la mAP50–95 sur la validation du domaine, avec la première époque en cas d’égalité.
 
@@ -74,3 +76,7 @@ En P1, chaque graine réutilise **exactement le même checkpoint gelé** sur ori
 Rapporter moyenne et écart-type sur les trois graines. Pour les IC à 95 %, tirer 2 000 échantillons de séquences avec remise à la graine 42, rejouer l’AP sur les images tirées, puis agréger par moyenne sur les trois graines. Réutiliser les mêmes tirages pour tous les domaines et les contrastes appariés. Employer un dénominateur de classes commun aux conditions d’un tirage et rapporter les absences de classes rares. Ces IC quantifient l’incertitude liée aux séquences, conditionnellement aux graines entraînées.
 
 Décrire les erreurs avec des boîtes et identifiants appariés. Définir les petits déchets par une aire de boîte d’annotation inférieure à 1 024 px² sur l’image native. Rapporter les effectifs, le rappel et des vues natives de ces objets. Comparer le contraste objet/fond, les dominantes colorées, les trames, halos et lissages dans et autour des boîtes. Présenter des cas fixés avant lecture du test et des réussites et échecs sélectionnés par règles documentées, avec faux positifs et faux négatifs. Distinguer le décalage de domaine mesuré en P1, la part récupérée par P2 et les limites du détecteur. Le sens des écarts et leur incertitude déterminent la conclusion scientifique.
+
+## Clôture du périmètre P2 effectué
+
+Classic, V1 et [V2](phase_05c_v2.md) sont vérifiés pour les graines 42, 43 et 44. Les trois entraînements P2 V3 sont reportés avant scoring. Le [plan final](phase_05d.md) conserve V3 en P1 et fixe 24 évaluations.
