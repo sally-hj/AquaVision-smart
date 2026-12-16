@@ -8,7 +8,7 @@ import nbformat as nb
 from nbclient import NotebookClient
 M,C=nb.v4.new_markdown_cell,nb.v4.new_code_cell
 root=Path.cwd()
-private=os.environ.get("AQUA_BUILD_PRIVATE")=="1"
+private=os.environ.get("AQUA_BUILD_PRIVATE", "1")=="1"
 sections=[
 ("Project Overview","Underwater color attenuation and scattering hide useful cues. We test whether improving image fidelity also helps marine debris detection. We compare baseline images, a training-free transform and three controlled CycleGAN variants."),
 ("Global Pipeline","UIEB trains the generators. TrashCan supplies detector frames and unchanged labels. P1 applies five domains to one frozen detector per seed. P2 trains a separate detector for Classic, V1 and V2, then compares it against same-domain P1."),
@@ -41,7 +41,7 @@ The adversarial objective uses least squares. Cycle and identity reconstruction 
 cells=[M("""# AquaVision Smart
 **Underwater Image Restoration and Marine Debris Detection**
 
-Salma Ait Haji · Hayat Lakbakbi  
+Salma Ait Haji · Hayat Lakbakbi<br>
 EMSI · IA & DATA · Supervisor: Oumaima Ouderhiri
 
 Salma Ait Haji carried out the project implementation and experiments.
@@ -234,8 +234,9 @@ for i,(title,body) in enumerate(sections,1):
     if i in code:
         cells.append(C(code[i]))
 notebook=nb.v4.new_notebook(cells=cells,metadata={"kernelspec":{"display_name":"Python 3","language":"python","name":"python3"}})
-target=root/("data/processed/phase_06-private/delivery/AquaVision_Smart_Final-academic-private.ipynb"
-             if private else "AquaVision_Smart_Final.ipynb")
+delivery = root / "data/processed/phase_06-private/delivery"
+target = delivery / ("AquaVision_Smart_FINAL_ACADEMIC.ipynb"
+                     if private else "AquaVision_Smart_Final-public.ipynb")
 if "--execute" in sys.argv:
     NotebookClient(notebook, kernel_name="python3", timeout=120,
                    resources={"metadata":{"path":str(root)}}).execute()

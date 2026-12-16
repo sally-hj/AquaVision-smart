@@ -4,12 +4,12 @@ Le PDF confirme les livrables scientifiques et techniques ci-dessous. GitHub ave
 
 | À remettre | Emplacement prévu | Vérification avant remise |
 | --- | --- | --- |
-| [ ] Lien GitHub, notebooks exécutables et expliqués | `notebooks/`, `scripts/`, `configs/`, `README.md` | Exécuter depuis un commit identifié et déclarer code repris, licences et assistance IA |
-| [ ] Inventaire des données initiales, sources et partitions figées | Drive `data/raw/` pour les archives et Git `data/manifests/` pour les listes et métadonnées partageables | Vérifier versions, SHA-256, droits et disjonction des groupes |
-| [x] Données TrashCan restaurées, métadonnées, README et fiche de données | 12 archives privées sur le Mac et `docs/data_card.md` | 28 848 images et labels vérifiés. Chaque ID source est lié au fichier restauré, à la variante, au checkpoint et aux paramètres |
-| [ ] Modèles et reprise | Drive `checkpoints/` | Conserver V1/V2/V3 et les poids YOLO requis. Vérifier la reprise et les configurations associées |
-| [ ] Résultats reproductibles, tableaux, figures et analyses | Drive `results/` et exports partageables dans `results/metrics/` et `results/figures/` | Vérifier métriques globales/par classe, graines, bootstrap, ablations, fuites, réussites, ratés et artefacts |
-| [ ] Article IEEE avec sources Overleaf et PDF | `report/main.tex`, `report/references.bib`, figures et `report/AquaVision-smart.pdf` | Compiler avec le template confirmé et vérifier légendes, bibliographie et contributions des membres. [Plan](../report/outline.md) |
+| [x] Code, notebooks techniques et navigation prêts | `notebooks/`, `scripts/`, `configs/`, `README.md` | Vérifiés au commit de travail. Publication et accès de l’encadrante à confirmer |
+| [x] Inventaire des données initiales et partitions figées | Remise privée, `03_Initial_Datasets/` et `dataset_inventory.json` | Les RAR UIEB complets, le ZIP original TrashCan et les COCO d’origine restent à récupérer du stockage source |
+| [x] Données UIEB et TrashCan restaurées, métadonnées et fiche | `04_Generated_Datasets/` et [fiche](data_card.md) | 900 PNG UIEB d’évaluation et 28 848 PNG TrashCan vérifiés. Total restauré 29 448 |
+| [x] Modèles et reprise | Remise privée, `05_Experimental_Results/` | Trois générateurs de référence, 12 détecteurs du benchmark et snapshots documentés |
+| [x] Résultats, tableaux, figures et analyses | `report/tables/`, `report/figures/` et remise privée | Métriques globales et par classe, variations entre graines, bootstrap apparié et limites documentés |
+| [x] Article IEEE avec sources Overleaf et PDF | `report/main.tex`, `report/references.bib`, figures et `02_IEEE_Overleaf/AquaVision_Smart_IEEE_FINAL_ACADEMIC.pdf` (remise locale) | ZIP autonome, compilation locale vérifiée et PDF de dix pages. [Guide](../report/README.md) |
 
 ## Archives à importer manuellement
 
@@ -25,7 +25,7 @@ UIEB est réservé à l'usage académique et la source interdit sa redistributio
 
 `dataset.zip` contient les données originales, les deux taxonomies (Instance et Material) et leurs scripts de construction. TrashCan autorise l'usage académique et exige de créditer à la fois les auteurs et JAMSTEC, y compris dans les présentations et les jeux dérivés diffusés. Vérifier la modalité de partage des fichiers avec l'encadrante. [README officiel](https://conservancy.umn.edu/server/api/core/bitstreams/de09a58a-1cc7-4e98-ab44-1991ac82b586/content) · [Licence officielle](https://conservancy.umn.edu/server/api/core/bitstreams/7d6d9dbc-ee9f-4078-877a-19fc7037035f/content)
 
-## Actions avant la phase 1
+## Repères historiques de la phase 1
 
 1. Créer dans Drive les dossiers de la table. Télécharger les trois archives officielles et les déposer intactes. Vérifier que le quota Drive permet aussi de garder les futurs résultats et checkpoints.
 2. Indiquer l'URL du dépôt GitHub et vérifier qu'il sera accessible au notebook Colab. Garder archives et poids hors du dépôt.
@@ -40,7 +40,7 @@ Les aperçus et les données figées sont prévus sous `data/prepared/phase_01/`
 
 Placer les trois meilleurs checkpoints et leurs journaux sous `runs/phase_02_reference/`. Les résultats prévus dans `results/phase_03/uieb-reference-100-01/test/` comprennent 900 PNG, 750 lignes de scores, les tableaux et écarts appariés, les IC bootstrap, les contrôles de voisins, les planches et des graphiques PNG et PDF pour le rapport. Sous `exports/`, conserver les ZIP léger et complet en privé. Le complet contient les images. L’ancienne évaluation sur le même test reste archivée et identifiée séparément. [Mode d’emploi Colab](phases/phase_03.md#mode-demploi-du-profil-officiel-à-100-époques)
 
-Le ZIP léger de la réévaluation a été vérifié. Le complet reste à conserver en privé pour la reproductibilité des PNG natifs. Le texte à intégrer au manuscrit est disponible dans [la section IEEE sur UIEB](../report/sections/resultats_uieb.tex). Les livrables TrashCan, dont images annotées, manifestes, README et contrôles de reprise, sont détaillés dans le [plan à valider](phases/phase_04.md).
+Le ZIP léger et les 900 PNG de la réévaluation ont été vérifiés. Les PNG d’évaluation et leurs métadonnées sont conservés en privé dans la remise. Le texte à intégrer au manuscrit est disponible dans [la section IEEE sur UIEB](../report/sections/results_en.tex). Les livrables TrashCan, dont images annotées, manifestes, README et contrôles de reprise, sont détaillés dans le [journal de production](phases/phase_04.md).
 
 Le pilote TrashCan doit remettre le ZIP privé du rapport Kaggle, avec la sélection, les planches, les labels superposés, les ressources et la revue visuelle. Après décision, conserver les lots sur le Mac et utiliser des datasets Kaggle privés par méthode, avec le même plan. Une fois la couverture complète, garder le manifeste global, l’inventaire, la fiche de données, le YAML YOLO et les empreintes. [Guide de phase 4](phases/phase_04.md)
 
@@ -48,7 +48,7 @@ Le périmètre de production approuvé prévoit les 28 848 dérivés. Archiver l
 
 Avant de clore 4C, vérifier 28 848 images et zéro lot manquant, puis remettre l’inventaire, la fiche du dérivé, le manifeste et les trois fichiers de plan. Utiliser les paquets de transport pour archiver sur le Mac et leurs lots intérieurs pour les reprises ou l’assemblage par méthode. [Validation et contrôle final 4C](phases/phase_04.md#plan-4c-vérifié-et-lancement-autorisé)
 
-La vérification 4D est terminée. Le dossier privé `data/processed/phase_04d-84d8b81d/` contient l’inventaire, le manifeste, la fiche de données et le rapport de vérification. Conserver ces fichiers avec les 12 archives groupées, le ZIP source et les trois fichiers du plan. Le dossier du dépôt est exclu de Git. Présenter l’inventaire, la fiche et les chiffres agrégés pour la remise. Le partage des archives et des poids reste à traiter selon les droits des données. [Section IEEE TrashCan](../report/sections/methodes_trashcan.tex)
+La vérification 4D est terminée. Le dossier privé `data/processed/phase_04d-84d8b81d/` contient l’inventaire, le manifeste, la fiche de données et le rapport de vérification. Conserver ces fichiers avec les 12 archives groupées, le ZIP source et les trois fichiers du plan. Le dossier du dépôt est exclu de Git. Présenter l’inventaire, la fiche et les chiffres agrégés pour la remise. Le partage des archives et des poids reste à traiter selon les droits des données. [Section IEEE TrashCan](../report/sections/setup_en.tex)
 
 ## Checklist de conformité · phase 5 et remise
 
@@ -59,12 +59,12 @@ La vérification 4D est terminée. Le dossier privé `data/processed/phase_04d-8
 - [x] Trois runs P1 terminés, ZIP finaux, poids, paramètres, journaux et SHA-256 vérifiés. Temps d’entraînement et validation mesuré sur T4 de 2 h 24 min 17 s. Pilote Mosaic négatif archivé. [Audit P1](phases/phase_05b.md#bilan-final-des-trois-graines-p1) · [Bilan du pilote](phases/phase_05b_mosaic.md)
 - [x] Trois runs P2 Classic terminés. ZIP finaux, SHA-256, poids et diagnostics vérifiés. Temps d’entraînement et validation sur T4 de 2 h 26 min 30 s. [Bilan Classic](phases/phase_05c_classic.md)
 - [x] Trois runs P2 V1 terminés. ZIP finaux, SHA-256, poids et diagnostics vérifiés. Temps d’entraînement et validation sur T4 de 2 h 29 min 33 s. [Bilan V1](phases/phase_05c_v1.md)
-- [ ] Archiver les six runs P2 V2 et V3 avec leurs ZIP finaux, SHA-256, poids, paramètres et journaux. Totaliser le temps GPU réellement consommé, en distinguant l’entraînement avec validation, les essais et les évaluations.
-- [ ] Signer le plan et le jeu de checkpoints avant l’évaluation TrashCan. Produire les analyses P1/P2 et par classe, les statistiques par graine et par séquence, les ablations V1/V2/V3 et les figures légendées. Documenter le test UIEB déjà consulté et la graine unique CycleGAN.
-- [x] Déclarer le code réutilisé, ses versions et licences, et l’assistance IA. [Provenance du README](../README.md#provenance)
+- [x] Trois runs P2 V2 terminés et audités. P2 V3 a été reporté avant le gel final. V3 reste dans P1 et les données restaurées. [Bilan V2](phases/phase_05c_v2.md)
+- [x] Plan TrashCan gelé avant les 24 évaluations. Analyses P1/P2, par classe et par séquence archivées. La graine unique CycleGAN et la consultation antérieure du test UIEB figurent parmi les limites. [Audit final](phases/phase_05d.md)
+- [x] Déclarer le code réutilisé, ses versions et licences, et l’assistance IA. [Provenance du README](../README.md#authors-acknowledgments-and-attribution)
 - [ ] Attribuer et faire relire les contributions réelles de chaque membre. Vérifier les licences, les crédits JAMSTEC et les modalités de remise des données restreintes.
-- [ ] Intégrer les sections au projet Overleaf, vérifier bibliographie et légendes, compiler l’article IEEE et remettre son PDF et ses sources. [Plan et sections de l’article](../report/outline.md)
+- [x] Sources autonomes, bibliographie et figures assemblées, compilation IEEE locale contrôlée. L’invitation Overleaf reste à créer après vérification des droits de partage. [Guide Overleaf](../report/README.md)
 
-## Remise du 15 décembre 2026
+## Remise locale du 16 décembre 2026
 
-Voir la [checklist](final_submission_checklist.md), les [règles de remise des données](data_submission/README.md), le [notebook principal](../AquaVision_Smart_Final.ipynb) et [l’article IEEE](../report/main.tex). Le benchmark final prévoit 24 évaluations; P2 V3 est reporté. Les tables de test ont été auditées et intégrées après réception de l’export. Tous les poids et les planches avec pixels des datasets sont conservés en privé.
+Voir la [checklist](final_submission_checklist.md), les [règles de remise des données](data_submission/README.md), le [notebook principal](../presentation/AquaVision_Smart_FINAL_ACADEMIC.ipynb) et [l’article IEEE](../report/main.tex). Le benchmark final contient 24 évaluations. P2 V3 est reporté. Les tables de test ont été auditées et intégrées après réception de l’export. Tous les poids et les planches avec pixels des datasets sont conservés en privé.

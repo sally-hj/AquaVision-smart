@@ -165,4 +165,10 @@
 
 - Notebook académique exécuté avec les 25 sections et huit planches TrashCan authentiques. Article IEEE compilé en dix pages, avec les comparaisons UIEB et les images générées de TrashCan.
 - Dossier de remise assemblé hors Git dans Documents. Copie vérifiée sur 15 857 fichiers inventoriés, représentant environ 10,13 Go inventaire inclus. Les 12 ZIP TrashCan et leurs 124 lots couvrent les 28 848 restaurations. Les 7 212 originaux de travail et leurs labels YOLO ont été vérifiés.
-- Les sources UIEB locales couvrent 420 originaux et 420 références. Sur les 900 PNG du test officiel, 42 correspondent octet pour octet au manifeste. Les 858 autres sont à récupérer depuis Drive. Le [notebook Colab CPU](../notebooks/06_recuperer_uieb_archive_colab.ipynb) vérifie et recopie l’export sans inférence. Les 300 planches de validation sont archivées dans les résultats CycleGAN.
+- Les sources UIEB locales couvrent 420 originaux et 420 références. Les 300 planches de validation sont archivées dans les résultats CycleGAN.
+
+## Finalisation locale — 15 et 16 décembre 2026
+
+- Les 900 PNG officiels UIEB ont été importés et vérifiés contre le manifeste, avec les mêmes 150 identifiants dans six conditions. Le SHA-256 du ZIP privé est `2643879a51a4ead86fa988b08a62016dba753ff21bce4b5675fb18f694f7f240`.
+- Les 12 archives TrashCan de production et les 124 lots imbriqués ont été revérifiés contre leurs index. Le total est de 29 448 restaurations officielles, dont 450 UIEB CycleGAN, 21 636 TrashCan CycleGAN et 7 362 Classic.
+- Le notebook de présentation et l’article IEEE illustré ont été assemblés dans AquaVision-Submission. Les notebooks de reproduction sont classés par phase. Les versions remplacées ont été déplacées vers AquaVision-Archives/2026-12-15. Voir [la note de finalisation](phases/phase_06.md).

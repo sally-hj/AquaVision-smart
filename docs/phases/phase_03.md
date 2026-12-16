@@ -36,11 +36,11 @@ L’analyse des voisins utilise des descripteurs HOG en niveaux de gris (9 orien
 - `src/aquavision/evaluation/image_quality.py` calcule le comparateur et les scores sur les tableaux RGB. L’adaptation des conventions métriques et le code de la phase ont été rédigés avec l’assistance de Codex.
 - `group_statistics.py` exige la grille complète des identifiants et méthodes et calcule les IC par groupes. `uieb.py` vérifie les entrées, exécute les générateurs et produit les exports.
 - `scripts/evaluate_uieb.py` expose préparation, test explicite et vérification. `configs/phase_03.json` décrit les choix scientifiques. `requirements/phase_03.txt` fixe Pillow, NumPy et scikit-image. Le plan enregistre aussi les versions de PyTorch, OpenCV et SciPy.
-- `notebooks/03_evaluation_uieb.ipynb` appelle le script. `tests/test_phase_03.py` couvre les cas artificiels.
+- `notebooks/historical/03_evaluation_uieb.ipynb` appelle le script. `tests/test_phase_03.py` couvre les cas artificiels.
 
 ```sh
 git diff --check
-git add configs/phase_03.json requirements/phase_03.txt notebooks/03_evaluation_uieb.ipynb \
+git add configs/phase_03.json requirements/phase_03.txt notebooks/historical/03_evaluation_uieb.ipynb \
   scripts/evaluate_uieb.py src/aquavision/evaluation/{image_quality,group_statistics,uieb}.py \
   tests/test_phase_03.py docs/{progress,protocol}.md docs/phases/phase_03.md report/references.bib
 git commit -m "Préparer l’évaluation finale UIEB"
@@ -76,7 +76,7 @@ Les trois IC appariés CycleGAN incluent zéro. Le classique réduit le PSNR moy
 
 ## Proposition de réévaluation de la série officielle
 
-Les consignes générales et la Fiche 09 demandent des comparaisons à budget égal, des partitions figées, un IC bootstrap à 95 % pour la métrique principale, une recherche des plus proches voisins du train dans un espace de caractéristiques, des réussites, des échecs et une analyse des artefacts. Pour AquaVision, la fiche demande les trois variantes à 128 px, gray world + CLAHE, PSNR et SSIM sur UIEB, et UIQM/UCIQE à interpréter avec prudence. Cette proposition traite la restauration UIEB. L’utilité sur TrashCan se mesurera séparément avec les protocoles applicatifs de la fiche. [Consignes générales et Fiche 09](../source/Fiches_Projets_IA_pages_01-02_12-13.txt)
+Les consignes générales et la Fiche 09 demandent des comparaisons à budget égal, des partitions figées, un IC bootstrap à 95 % pour la métrique principale, une recherche des plus proches voisins du train dans un espace de caractéristiques, des réussites, des échecs et une analyse des artefacts. Pour AquaVision, la fiche demande les trois variantes à 128 px, gray world + CLAHE, PSNR et SSIM sur UIEB, et UIQM/UCIQE à interpréter avec prudence. Cette proposition traite la restauration UIEB. L’utilité sur TrashCan se mesurera séparément avec les protocoles applicatifs de la fiche. [Consignes générales et Fiche 09](../protocol.md#exigences-confirmées)
 
 1. Préserver les poids de la série préliminaire de 30 époques et les artefacts de son évaluation, exécutée au commit `212109bfb0f90b4f25f073f69ec5c4ec7c5ae0ba`. Garder le plan, les scores, les intervalles, les figures et les empreintes. Réserver un dossier de sortie et un profil distincts à la série officielle de 100 époques. Inscrire dans le plan et le rapport « réévaluation sur le même test UIEB après consultation antérieure ». Les nouveaux poids ont été choisis sur validation.
 2. Une fois le plan approuvé, adapter le chargeur d’évaluation à l’architecture officielle au commit `2a7afba2895d52556dd5dfe07e8555ef657ced6f`. Garder le chargement de l’ancien profil. Le script actuel attend l’architecture AquaVision et les journaux de 9 600 pas. Avant d’ouvrir le test, vérifier les poids réels du tableau, leurs identités, le gel, le maximum de PSNR dans chaque journal et le chargement strict de G_AB. Vérifier le décodage et la géométrie sur validation. Fixer les dépendances, le plan et leurs empreintes.
@@ -94,7 +94,7 @@ Proposition consignée le 12 décembre 2026. L’adaptation et la réévaluation
 
 ## Mode d’emploi du profil officiel à 100 époques
 
-Implémentation autorisée. Le [notebook Colab CPU](../../notebooks/03_evaluation_uieb_reference.ipynb) prépare le nouveau profil `reference-100`. La cellule d’évaluation est désactivée par défaut et attend l’approbation du plan par SHA-256. Le profil et les résultats historiques de la série de 30 époques restent archivés. La réévaluation utilise les mêmes 150 paires après consultation antérieure du test.
+Implémentation autorisée. Le [notebook Colab CPU](../../notebooks/03_evaluation/03_evaluation_uieb_reference.ipynb) prépare le nouveau profil `reference-100`. La cellule d’évaluation est désactivée par défaut et attend l’approbation du plan par SHA-256. Le profil et les résultats historiques de la série de 30 époques restent archivés. La réévaluation utilise les mêmes 150 paires après consultation antérieure du test.
 
 | Fichier | Rôle |
 | --- | --- |
@@ -131,9 +131,9 @@ Extraire les poids des ZIP complets privés. Prendre les journaux dans le ZIP du
 ```bash
 cd ~/MyProjects/AquaVision-smart
 git add -- README.md docs/deliverables.md docs/protocol.md docs/progress.md \
-  docs/phases/phase_02.md docs/phases/phase_03.md report/outline.md \
+  docs/phases/phase_02.md docs/phases/phase_03.md report/README.md \
   configs/phase_03_reference.json requirements/phase_03_reference.txt \
-  notebooks/03_evaluation_uieb_reference.ipynb scripts/evaluate_uieb.py \
+  notebooks/03_evaluation/03_evaluation_uieb_reference.ipynb scripts/evaluate_uieb.py \
   scripts/reevaluate_uieb_reference.py src/aquavision/evaluation/group_statistics.py \
   src/aquavision/evaluation/uieb.py src/aquavision/evaluation/reference_models.py \
   src/aquavision/evaluation/uieb_report.py tests/test_phase_03_reference.py
@@ -201,4 +201,4 @@ Les 750 couples image–méthode coïncident avec la première évaluation, et l
 - Sur `98_img_`, V2 passe de 17,13 à 23,82 dB face à la brute alors que le SSIM descend de 0,864 à 0,817. Une couleur globale plus proche peut réduire l’erreur quadratique tout en dégradant des contrastes et formes locaux, ici sur la silhouette et le fond. Le classique garde souvent plus de détails et peut pousser les teintes vers le rose, par exemple sur `579_img_`.
 - Au seuil HOG de 0,320553, les signalements sont brute 1/150, classique 2/150, V1 2/150, V2 0/150 et V3 0/150. Les cinq lignes concernent quatre sources. Les rapprochements de `243_img_` et `539_img_` avec `775_img_` partagent surtout des textures de récif. Les groupes figés et les empreintes des sources diffèrent. La grille ne confirme aucun doublon visuel évident. HOG peut laisser échapper des similarités de scène ou des détails locaux.
 
-**Phase 3 clôturée.** L’export se conserve avec le plan approuvé et le premier résultat historique. Il s’agit d’une réévaluation après consultation antérieure du même test UIEB. Le [texte IEEE](../../report/sections/resultats_uieb.tex) reprend les résultats et leurs limites. Le [plan TrashCan](phase_04.md) est soumis à accord.
+**Phase 3 clôturée.** L’export se conserve avec le plan approuvé et le premier résultat historique. Il s’agit d’une réévaluation après consultation antérieure du même test UIEB. Le [texte IEEE](../../report/sections/results_en.tex) reprend les résultats et leurs limites. Le [plan TrashCan](phase_04.md) est soumis à accord.

@@ -8,7 +8,7 @@ Le témoin original est partagé avec P1. Pour chaque domaine restauré, trois i
 
 ## Transférer du Mac vers Kaggle
 
-Les images restaurées assemblées précédemment ont été retrouvées sous `/private/tmp/aquavision-phase05-assembly/`. Les ZIP prêts à téléverser sont dans [data/processed/phase_05c-kaggle](../../data/processed/phase_05c-kaggle/), exclus de Git. Ce sont des paquets de train et validation. Ils contiennent les PNG natifs, les labels, le YAML, le manifeste de développement, les métadonnées du gel et un README. Les archives test restent sur le Mac jusqu’au gel du plan d’évaluation.
+Les images restaurées assemblées précédemment ont été retrouvées sous `/private/tmp/aquavision-phase05-assembly/`. Les ZIP prêts à téléverser sont dans data/processed/phase_05c-kaggle, dans le stockage privé, exclus de Git. Ce sont des paquets de train et validation. Ils contiennent les PNG natifs, les labels, le YAML, le manifeste de développement, les métadonnées du gel et un README. Les archives test restent sur le Mac jusqu’au gel du plan d’évaluation.
 
 | Méthode | ZIP à importer | Nom conseillé du dataset Kaggle privé |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ done
 
 ## Lancer et reprendre
 
-Importer [05c_yolo_p2_kaggle.ipynb](../../notebooks/05c_yolo_p2_kaggle.ipynb) dans un espace privé, activer une T4 et Internet. En cellule 1, coller le commit publié, garder `GRAINES = [42, 43, 44]` et `SERIE = "01"`. Choisir `CONDITION = "classic"`, `"V1"`, `"V2"` ou `"V3"`, et affecter à `SOURCE` le chemin exact de l’entrée correspondante affichée dans Kaggle. Exécuter les cellules 1 à 3, puis la 4 avec `REPRISE = {}` pour un lancement neuf. En cellule 5, saisir `APPROBATION = "AUTORISER_PHASE_5B"` et exécuter. La cellule 6 liste les exports finaux vérifiés. La validation commence après vérification des images et labels du domaine.
+Importer [05c_yolo_p2_kaggle.ipynb](../../notebooks/05_detection/05c_yolo_p2_kaggle.ipynb) dans un espace privé, activer une T4 et Internet. En cellule 1, coller le commit publié, garder `GRAINES = [42, 43, 44]` et `SERIE = "01"`. Choisir `CONDITION = "classic"`, `"V1"`, `"V2"` ou `"V3"`, et affecter à `SOURCE` le chemin exact de l’entrée correspondante affichée dans Kaggle. Exécuter les cellules 1 à 3, puis la 4 avec `REPRISE = {}` pour un lancement neuf. En cellule 5, saisir `APPROBATION = "AUTORISER_PHASE_5B"` et exécuter. La cellule 6 liste les exports finaux vérifiés. La validation commence après vérification des images et labels du domaine.
 
 Le suivi et la reprise utilisent [la même procédure que P1](phase_05b.md#suite-officielle-sur-kaggle--graines-43-et-44). Les ZIP sont dans `/kaggle/working/aquavision-phase05-officielle/exports/<condition>/`. Télécharger les jalons et leurs SHA-256 sur le Mac pendant chaque session. Pour libérer une session entre méthodes, vérifier la présence locale des trois ZIP finaux, de leurs SHA, des rapports de contrôle et des journaux avant de l’arrêter.
 

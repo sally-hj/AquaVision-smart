@@ -29,7 +29,7 @@ Les courbes montrent des pertes train en baisse et une perte de classification e
 
 Sur les six exemples fixes de validation, les trois détecteurs omettent notamment les objets annotés des séquences `vid_000089` et `vid_000030` ainsi que la branche de `vid_000182` au seuil de 0,25. Pour `vid_000025`, les trois placent une boîte près du récipient et le classent `trash_unknown_instance`. Pour `vid_000005`, 43 et 44 localisent le vêtement avec la même confusion de classe, tandis que 42 n’affiche aucune boîte. Sur `vid_000087`, 44 encadre l’épave avec une classe erronée, tandis que 42 et 43 encadrent un autre objet en bas de l’image. Le préfixe historique `train/` des identifiants est distinct du champ `partition` du gel, qui vaut `val` pour ces six images.
 
-La Fiche 09 autorise les poids préentraînés du détecteur et prévoit son entraînement sur les originaux, puis son gel en P1. Les consignes générales demandent trois graines par condition. P1 réutilisera ces mêmes trois poids sur les cinq versions du test, avec un poids fixe par graine. Les métriques applicatives, les IC par séquence et les contrastes P1/P2 sont réservés au plan final après entraînement P2. [Consignes générales et Fiche 09](../source/Fiches_Projets_IA_pages_01-02_12-13.txt) · [Plan d’évaluation](phase_05c.md#évaluation-finale-à-préparer-après-entraînement)
+La Fiche 09 autorise les poids préentraînés du détecteur et prévoit son entraînement sur les originaux, puis son gel en P1. Les consignes générales demandent trois graines par condition. P1 réutilisera ces mêmes trois poids sur les cinq versions du test, avec un poids fixe par graine. Les métriques applicatives, les IC par séquence et les contrastes P1/P2 sont réservés au plan final après entraînement P2. [Consignes générales et Fiche 09](../protocol.md#exigences-confirmées) · [Plan d’évaluation](phase_05c.md#évaluation-finale-à-préparer-après-entraînement)
 
 L’[audit complémentaire](phase_05b_audit_trashcan.md) vérifie la redondance temporelle et documente Freeze10 avec l’analyse de Mosaic. Ces essais restent distincts des trois entraînements officiels.
 
@@ -39,7 +39,7 @@ Procédure conservée pour la reproductibilité des runs terminés.
 
 Le ZIP final de la graine 42 a été vérifié. Son commit d’entraînement est `11d6813b015576be5fae4d6c7e22a3da92f04b02`, son SHA-256 est `4a3fbb3caa37eea43d60b61c783271ae427b1f17aa3242cbc9a4c40623b4a4de`. Son meilleur checkpoint est l’époque 25. Le nouveau commit apporte le suivi, la séquence de runs et l’entrée P2. `configs/phase_05.json` et les dépendances restent identiques à la graine 42. Le code refuse une recette ou un gel différents. Mosaic reste à zéro et le chemin d’augmentation est LetterBox puis retournement horizontal au train.
 
-Importer [05b_yolo_p1_graines_kaggle.ipynb](../../notebooks/05b_yolo_p1_graines_kaggle.ipynb), choisir une Tesla T4 si disponible, activer Internet et laisser le notebook privé. Rattacher `aquavision-trashcan-complet`. Le ZIP officiel graine 42 reste archivé sur le Mac. Le nouveau notebook limite P1 aux graines 43 et 44.
+Importer [05b_yolo_p1_graines_kaggle.ipynb](../../notebooks/05_detection/05b_yolo_p1_graines_kaggle.ipynb), choisir une Tesla T4 si disponible, activer Internet et laisser le notebook privé. Rattacher `aquavision-trashcan-complet`. Le ZIP officiel graine 42 reste archivé sur le Mac. Le nouveau notebook limite P1 aux graines 43 et 44.
 
 | Cellule | Paramètres et action |
 | --- | --- |
@@ -87,15 +87,15 @@ La sélection visuelle est fixée avant apprentissage depuis les annotations de 
 
 ## Notebook et déroulement de la graine 42
 
-Ouvrir `notebooks/05b_yolo_p1_original_kaggle.ipynb` en privé sur Kaggle, activer GPU et Internet et rattacher les originaux. Publier d’abord les changements de 5B pour disposer du SHA Git complet.
+Ouvrir `notebooks/historical/05b_yolo_p1_original_kaggle.ipynb` en privé sur Kaggle, activer GPU et Internet et rattacher les originaux. Publier d’abord les changements de 5B pour disposer du SHA Git complet.
 
 ```sh
 cd "$HOME/MyProjects/AquaVision-smart"
 git add scripts/train_yolo.py src/aquavision/detection/checkpoints.py \
   src/aquavision/detection/training.py src/aquavision/detection/dataset.py \
   src/aquavision/detection/reporting.py tests/test_phase_05.py \
-  notebooks/05b_yolo_p1_original_kaggle.ipynb docs/phases/phase_05.md \
-  docs/phases/phase_05b.md docs/progress.md docs/protocol.md report/sections/methodes_yolo.tex
+  notebooks/historical/05b_yolo_p1_original_kaggle.ipynb docs/phases/phase_05.md \
+  docs/phases/phase_05b.md docs/progress.md docs/protocol.md report/sections/methods_en.tex
 git diff --cached --stat
 git commit -m "Prépare le run P1 graine 42 avec exports automatiques"
 git push -u origin HEAD

@@ -2,7 +2,7 @@
 
 ## Conditions à produire
 
-La Fiche 09 demande un détecteur entraîné sur les originaux puis gelé pour P1, et le même type de détecteur réentraîné sur les images restaurées pour P2. Le projet retient l’ablation A/B/C et le comparateur gray world + CLAHE. P1 évaluera les cinq conditions sur le même test. Pour P2, je propose une condition par variante V1/V2/V3 et une condition classique de contrôle, avec la brute P1 comme référence commune. La fiche décrit P2 sur les images restaurées. Elle ne nomme pas séparément un P2 classique. La validation correspond à la condition d’entraînement. Un minimum de trois graines par condition s’appliquera au détecteur en phase 5. [Fiche 09 et consignes générales](../source/Fiches_Projets_IA_pages_01-02_12-13.txt) · [Protocole](../protocol.md)
+La Fiche 09 demande un détecteur entraîné sur les originaux puis gelé pour P1, et le même type de détecteur réentraîné sur les images restaurées pour P2. Le projet retient l’ablation A/B/C et le comparateur gray world + CLAHE. P1 évaluera les cinq conditions sur le même test. Pour P2, je propose une condition par variante V1/V2/V3 et une condition classique de contrôle, avec la brute P1 comme référence commune. La fiche décrit P2 sur les images restaurées. Elle ne nomme pas séparément un P2 classique. La validation correspond à la condition d’entraînement. Un minimum de trois graines par condition s’appliquera au détecteur en phase 5. [Fiche 09 et consignes générales](../protocol.md#exigences-confirmées) · [Protocole](../protocol.md)
 
 | Condition | P1 | P2 proposé | Nouveaux fichiers image |
 | --- | --- | --- | ---: |
@@ -40,8 +40,8 @@ Les labels YOLO de la phase 1 gardent les mêmes classes, identifiants et coordo
 | `src/aquavision/generation/pilot.py` | Génère les conditions du pilote, planches, boîtes, tableau visuel et projections. |
 | `src/aquavision/generation/batches.py` | Sauvegarde chaque image complétée, assemble les ZIP et vérifie les reprises. |
 | `scripts/generate_trashcan.py` | Orchestre le pilote, le plan approuvé, la production par lots et l’inventaire. |
-| `notebooks/04_transfert_trashcan_colab.ipynb` | Colab CPU, lecture Drive et téléchargement des ZIP temporaires. |
-| `notebooks/04_generation_trashcan.ipynb` | Interface Kaggle GPU pour le pilote, les lots après accord et les vérifications. |
+| `notebooks/04_generation/04_transfert_trashcan_colab.ipynb` | Colab CPU, lecture Drive et téléchargement des ZIP temporaires. |
+| `notebooks/04_generation/04_generation_trashcan.ipynb` | Interface Kaggle GPU pour le pilote, les lots après accord et les vérifications. |
 | `tests/test_phase_04.py` | Géométrie, échantillonnage hors test, estimation, corruption et reprise. |
 
 Dans Drive ou un espace privé autorisé, livrer les PNG par méthode et partition, les labels et configurations consommables par YOLO, un manifeste par lot et un manifeste global. Chaque ligne doit conserver ID, séquence, partition, chemin et hash de l’original, du label et de la sortie, dimensions, méthode, paramètres d’inférence, commit et checkpoint. Ajouter un README, un résumé des volumes et durées, les contrôles d’intégrité et les planches annotées de vérification. Déclarer les sources TrashCan et JAMSTEC. Publier seulement les métadonnées et figures dont le partage est autorisé. [Checklist de remise](../deliverables.md)
@@ -53,8 +53,8 @@ L’inférence fait passer des pixels dans le générateur A→B dont les poids 
 ```bash
 cd ~/MyProjects/AquaVision-smart
 git add -- README.md docs/data_card.md docs/deliverables.md docs/progress.md docs/protocol.md \
-  docs/phases/{phase_03,phase_04}.md report/outline.md report/sections/resultats_uieb.tex \
-  configs/phase_04.json notebooks/{04_transfert_trashcan_colab,04_generation_trashcan}.ipynb \
+  docs/phases/{phase_03,phase_04}.md report/README.md report/sections/results_en.tex \
+  configs/phase_04.json notebooks/04_generation/{04_transfert_trashcan_colab,04_generation_trashcan}.ipynb \
   scripts/{export_trashcan_phase_04,generate_trashcan}.py \
   src/aquavision/generation/{__init__,trashcan,restoration,pilot,batches}.py tests/test_phase_04.py
 git diff --cached --check &&
@@ -114,8 +114,8 @@ Après accord, utiliser `STRATEGIE = "native"`, `P2_CLASSIQUE = True` et le SHA 
 Le choix `native` est approuvé pour les trois générateurs. Le classique reste dans P1 et P2. Le périmètre approuvé prévoit **7 212 images par méthode**, soit **28 848 dérivés**. Le plan reprend les checkpoints de validation et le code du commit pilote. Sa préparation ne restaure aucune image. La cellule 7 attend une autorisation distincte après revue du plan.
 
 1. Ouvrir `trashcan-pilote-rapport.zip` sur le Mac et récupérer `pilot_selection.json` et `pilot-report.json` sans modifier leur contenu. La sélection a pour SHA-256 `b0dc5cf53b7a4840c3c0d31ba959c9652f3e530ee916627eb7fe3a8bc1e172a0`. Le rapport a pour SHA-256 `c915a86f94c9c3343a8a5aa8f11032313c354ced91e7ea2b4a85167b500f0150`.
-2. Ouvrir [le notebook de transfert Colab CPU](../../notebooks/04_transfert_trashcan_colab.ipynb). En cellule 1, mettre `COMMIT = "b2adf490e7b9923d8a03b09940f0b217f0e6f4f1"`. Exécuter les cellules 1 et 2 si la session est nouvelle. Déposer `pilot_selection.json` dans `/content` avec le panneau Fichiers. En cellule 5, mettre `EXPORTER_COMPLET = True` et garder `SELECTION = Path("/content/pilot_selection.json")`. Exécuter 5 et télécharger `/content/transfert-trashcan-phase04/trashcan-fige-complet.zip`. L’archive regroupe les images et labels source figés. Le stockage temporaire de Colab reçoit l’archive.
-3. Créer le dataset **privé** `aquavision-trashcan-complet` sur Kaggle, avec le ZIP téléchargé. L’attacher au [notebook de génération](../../notebooks/04_generation_trashcan.ipynb) par **Add Input**. Garder l’entrée privée des poids du pilote. Dans une nouvelle session, attacher aussi `pilot-report.json` dans un petit dataset privé nommé `aquavision-trashcan-rapport`. Utiliser le chemin réel du panneau d’entrées, car Kaggle peut décompresser les ZIP à l’import. [Documentation des datasets Kaggle](https://www.kaggle.com/docs/datasets)
+2. Ouvrir [le notebook de transfert Colab CPU](../../notebooks/04_generation/04_transfert_trashcan_colab.ipynb). En cellule 1, mettre `COMMIT = "b2adf490e7b9923d8a03b09940f0b217f0e6f4f1"`. Exécuter les cellules 1 et 2 si la session est nouvelle. Déposer `pilot_selection.json` dans `/content` avec le panneau Fichiers. En cellule 5, mettre `EXPORTER_COMPLET = True` et garder `SELECTION = Path("/content/pilot_selection.json")`. Exécuter 5 et télécharger `/content/transfert-trashcan-phase04/trashcan-fige-complet.zip`. L’archive regroupe les images et labels source figés. Le stockage temporaire de Colab reçoit l’archive.
+3. Créer le dataset **privé** `aquavision-trashcan-complet` sur Kaggle, avec le ZIP téléchargé. L’attacher au [notebook de génération](../../notebooks/04_generation/04_generation_trashcan.ipynb) par **Add Input**. Garder l’entrée privée des poids du pilote. Dans une nouvelle session, attacher aussi `pilot-report.json` dans un petit dataset privé nommé `aquavision-trashcan-rapport`. Utiliser le chemin réel du panneau d’entrées, car Kaggle peut décompresser les ZIP à l’import. [Documentation des datasets Kaggle](https://www.kaggle.com/docs/datasets)
 4. En cellule 1 de Kaggle, garder `COMMIT` au SHA exact indiqué plus haut et `OUTPUT = WORK / "aquavision-phase04"`. Pour un montage direct, utiliser le code ci-dessous. Si le montage est imbriqué, adapter les deux racines aux chemins affichés sous `/kaggle/input`. Exécuter 1 à 3. La cellule 3 doit afficher `"scope": "full"` avec les partitions 5 048, 1 082 et 1 082.
 
 ```python
@@ -235,7 +235,7 @@ Cette première exécution produit un lot de 250 images maximum. Après contrôl
 
 ### Cellule automatisée et sauvegardes
 
-Copier le contenu de [la cellule de production](../../notebooks/snippets/04c_production_trashcan.py) dans une cellule Kaggle entre 7 et 8, ou à la place de 7. Elle appelle les scripts du commit pilote déjà chargé. Mettre `LANCER_GENERATION = True` avec `METHODES = ["classic"]` pour commencer. Répéter avec `["V1"]`, `["V2"]`, puis `["V3"]`. Lancer les quatre ensemble est possible avec `METHODES = ["classic", "V1", "V2", "V3"]`, en prenant en compte les sauvegardes et la place disponible. La barre compte les images des lots vérifiés et indique aussi l’avancement global. L’estimation du temps restant s’ajuste à chaque nouveau lot. Elle exclut les téléchargements manuels.
+Copier le contenu de [la cellule de production](../../notebooks/04_generation/snippets/04c_production_trashcan.py) dans une cellule Kaggle entre 7 et 8, ou à la place de 7. Elle appelle les scripts du commit pilote déjà chargé. Mettre `LANCER_GENERATION = True` avec `METHODES = ["classic"]` pour commencer. Répéter avec `["V1"]`, `["V2"]`, puis `["V3"]`. Lancer les quatre ensemble est possible avec `METHODES = ["classic", "V1", "V2", "V3"]`, en prenant en compte les sauvegardes et la place disponible. La barre compte les images des lots vérifiés et indique aussi l’avancement global. L’estimation du temps restant s’ajuste à chaque nouveau lot. Elle exclut les téléchargements manuels.
 
 À chaque fin de partition, la cellule crée un ZIP de transport dans `/kaggle/working/aquavision-phase04/transports/`. En exécution continue, cela donne jusqu’à **12 téléchargements groupés pour 124 lots**. Le paquet contient les ZIP individuels, avec un index SHA-256. Télécharger les trois paquets d’une méthode sur le Mac depuis **Output** avant de lancer la suivante. Stocker hors dossier synchronisé avec Drive. Utiliser `shasum -a 256 /chemin/vers/le-paquet.zip` pour comparer au SHA imprimé. Garder les lots intérieurs vérifiables séparément. La création du paquet occupe temporairement ou durablement une copie supplémentaire côté Kaggle. En cas d’espace insuffisant, les lots individuels restent disponibles. Si une exécution a été arrêtée avec un dossier local encore accessible, mettre `LANCER_GENERATION = False` et `SAUVEGARDER_SEULEMENT = True` pour emballer les lots déjà présents.
 

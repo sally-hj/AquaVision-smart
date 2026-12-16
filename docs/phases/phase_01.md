@@ -18,7 +18,7 @@ Le code et le notebook sont prêts à essayer sur Colab CPU. Les trois archives 
 | `src/aquavision/data/preparation.py` | `prepare()` orchestre audit, figures et aperçu. `save_frozen()` exporte, puis `verify_exports()` vérifie les chemins, empreintes et labels avant d'écrire `FROZEN.json`. |
 | `scripts/prepare_data.py` | Entrée en ligne de commande. Vérifie le SHA du checkout et importe le code depuis `src/`. |
 | `configs/phase_01.json` et `requirements/phase_01.txt` | Graine et décisions révisables, versions des dépendances de préparation. Le notebook installe aussi `unrar`. |
-| `notebooks/01_preparation_donnees.ipynb` | Récupère le dépôt, monte Drive, appelle le script et affiche l'audit, les catégories et les planches. |
+| `notebooks/01_data/01_preparation_donnees.ipynb` | Récupère le dépôt, monte Drive, appelle le script et affiche l'audit, les catégories et les planches. |
 | `tests/test_phase_01.py` | Exercices automatisés sur images et JSON artificiels. |
 | `docs/data_card.md`, `docs/progress.md`, `docs/deliverables.md`, `README.md` | Sources et limites pour le rapport, état réel du projet, emplacement des livrables et déclaration de provenance. |
 
@@ -48,16 +48,16 @@ Depuis la racine du dépôt sur le Mac, inspecte les changements avant d'ajouter
 git status --short
 git add AGENTS.md README.md docs/protocol.md docs/deliverables.md docs/progress.md \
   docs/phases/phase_00.md docs/phases/phase_01.md docs/data_card.md \
-  report/outline.md report/references.bib requirements/phase_00.txt requirements/phase_01.txt \
+  report/README.md report/references.bib requirements/phase_00.txt requirements/phase_01.txt \
   scripts/check_environment.py scripts/prepare_data.py configs/phase_01.json \
-  notebooks/01_preparation_donnees.ipynb src/aquavision/data/ tests/test_phase_01.py
+  notebooks/01_data/01_preparation_donnees.ipynb src/aquavision/data/ tests/test_phase_01.py
 git diff --cached --stat
 git commit -m "Préparer l’audit et le gel des données AquaVision"
 git push -u origin HEAD
 git rev-parse HEAD
 ```
 
-Dans Colab, ouvrir **Fichier → Ouvrir un notebook → GitHub**. Choisir le dépôt `sally-hj/AquaVision-smart`, la branche publiée et `notebooks/01_preparation_donnees.ipynb`. Pour un dépôt privé, autoriser l'accès GitHub dans Colab et prévoir un accès Git au clone depuis la session. Garder les secrets hors du notebook. Choisir CPU et saisir le SHA complet. Exécuter les sections 1 à 4 dans l'ordre. Pour les mots de passe RAR, consulter la source UIEB dans le notebook. Un échec d'installation de `unrar` doit être résolu dans le runtime avant d'extraire.
+Dans Colab, ouvrir **Fichier → Ouvrir un notebook → GitHub**. Choisir le dépôt `sally-hj/AquaVision-smart`, la branche publiée et `notebooks/01_data/01_preparation_donnees.ipynb`. Pour un dépôt privé, autoriser l'accès GitHub dans Colab et prévoir un accès Git au clone depuis la session. Garder les secrets hors du notebook. Choisir CPU et saisir le SHA complet. Exécuter les sections 1 à 4 dans l'ordre. Pour les mots de passe RAR, consulter la source UIEB dans le notebook. Un échec d'installation de `unrar` doit être résolu dans le runtime avant d'extraire.
 
 Si la cellule 4 s'arrête, lire les messages qui précèdent l'erreur, notamment la ligne `Phase 1 interrompue` ou le détail d'extraction. Transmettre ces lignes avec le code de sortie pour identifier la cause.
 
@@ -131,7 +131,7 @@ La proposition `rare_classes` abandonne les partitions officielles pour reconstr
 | `trash_unknown_instance` | 158 | 1176 / 1331 / 249 | 1797 / 450 / 509 |
 | `trash_wreckage` | 8 | 58 / 105 / 2 | 127 / 18 / 20 |
 
-La planche TrashCan corrigée, les décomptes et le journal des corrections ont été produits localement sous `data/processed/apercu-trashcan-s8txpjny/`, ignoré par Git. Après publication du code, la cellule 4 recrée l’aperçu dans Drive et affiche la comparaison. Les deux rapprochements UIEB sont épinglés dans la planche pour revue. Leur inspection visuelle reste à faire. Garder `TOKEN_APPROUVE` vide.
+La planche TrashCan corrigée, les décomptes et le journal des corrections ont été produits dans un répertoire de travail. La copie historique est conservée hors Git sous `~/Documents/AquaVision-Archives/2026-12-15/Travail_local/Apercus/apercu-trashcan-s8txpjny/`. Après publication du code, la cellule 4 recrée l’aperçu dans Drive et affiche la comparaison. Les deux rapprochements UIEB sont épinglés dans la planche pour revue. Leur inspection visuelle reste à faire. Garder `TOKEN_APPROUVE` vide.
 
 ## Décision après revue
 

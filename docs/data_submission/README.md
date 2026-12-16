@@ -40,3 +40,7 @@ With authorization to share the derived images, give the instructor Reader acces
 If the instructor accepts Kaggle, invite the instructor as a viewer of the four existing private condition datasets. Check that they provide all three splits, add the ZIP metadata and supply the four dataset links. Dataset access is granted separately from notebook access. [Kaggle private datasets and collaborators](https://www.kaggle.com/docs/datasets)
 
 The numeric results and metadata describe the images; the actual images are in the 12 grouped archives. Confirm academic transfer of derived TrashCan pixels under the source terms before enabling either arrangement. Keep source images and weights in controlled storage.
+
+## Local academic submission
+
+The final private UIEB export has 900 verified RGB PNGs at 128 × 128, with the same 150 identifiers across Original, Reference, Classic and V1–V3. Six hundred are restored outputs. Together with the TrashCan artifacts described above, the release has 29,448 restored images. The package includes the official PNG manifest and delivery mapping. See the [local handover record](../phases/phase_06.md).

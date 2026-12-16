@@ -4,7 +4,7 @@
 
 ## Exigences de la fiche
 
-La Fiche 09 demande un détecteur préentraîné ou initialisé depuis zéro, séparé de CycleGAN, un protocole avec détecteur gelé et un protocole avec réentraînement sur les images restaurées. Elle exige mAP et rappel sur TrashCan et une analyse de la visibilité et des couleurs des déchets. Les consignes générales demandent au moins trois graines pour le détecteur, moyenne et écart-type, IC de la métrique principale, scores par classe et exemples de réussites et d’échecs. Les cinq conditions sont la brute, Gray World + CLAHE et les trois variantes CycleGAN. Les 312 groupes, les 14 classes et toutes les annotations restent ceux du gel. [Consignes p. 1–2 et Fiche 09](../source/Fiches_Projets_IA_pages_01-02_12-13.txt) · [Protocole du projet](../protocol.md)
+La Fiche 09 demande un détecteur préentraîné ou initialisé depuis zéro, séparé de CycleGAN, un protocole avec détecteur gelé et un protocole avec réentraînement sur les images restaurées. Elle exige mAP et rappel sur TrashCan et une analyse de la visibilité et des couleurs des déchets. Les consignes générales demandent au moins trois graines pour le détecteur, moyenne et écart-type, IC de la métrique principale, scores par classe et exemples de réussites et d’échecs. Les cinq conditions sont la brute, Gray World + CLAHE et les trois variantes CycleGAN. Les 312 groupes, les 14 classes et toutes les annotations restent ceux du gel. [Consignes p. 1–2 et Fiche 09](../protocol.md#exigences-confirmées) · [Protocole du projet](../protocol.md)
 
 ## Modèles et comparaisons
 
@@ -62,9 +62,9 @@ Après revue du run 5A et accord, préparer le lancement des 15 runs dans des do
 | `scripts/train_yolo.py` et `src/aquavision/detection/training.py` | Servent de point d’entrée pour l’essai Kaggle et adaptent le trainer Ultralytics à la géométrie, au contrôle des arguments et à la reprise |
 | `src/aquavision/detection/checkpoints.py` | Conserve poids et métriques ensemble, actualise `last.pt` et `best.pt`, vérifie et restaure les ZIP |
 | `requirements/phase_05.txt` | Version Ultralytics et dépendances ajoutées sur Kaggle sans réinstaller PyTorch et torchvision CUDA |
-| `notebooks/05a_yolo_trashcan_kaggle.ipynb` | Appelle les scripts dans l’ordre, de l’installation à l’export final |
+| `notebooks/05_detection/05a_yolo_trashcan_kaggle.ipynb` | Appelle les scripts dans l’ordre, de l’installation à l’export final |
 | `tests/test_phase_05.py` | Vérifie les labels vides, l’isolement train/validation, les entrées des ZIP, la sélection et les sauvegardes sur données artificielles |
-| `report/sections/methodes_yolo.tex` | Décrit le protocole de détection et les réglages de la phase 5A |
+| `report/sections/methods_en.tex` | Décrit le protocole de détection et les réglages de la phase 5A |
 
 ### Géométrie et augmentations
 
@@ -109,8 +109,8 @@ git add README.md docs/phases/phase_05.md docs/progress.md docs/protocol.md \
   src/aquavision/detection/__init__.py src/aquavision/detection/dataset.py \
   src/aquavision/detection/checkpoints.py src/aquavision/detection/training.py \
   scripts/prepare_yolo_datasets.py scripts/train_yolo.py tests/test_phase_05.py \
-  notebooks/05a_yolo_trashcan_kaggle.ipynb \
-  report/references.bib report/sections/methodes_yolo.tex
+  notebooks/05_detection/05a_yolo_trashcan_kaggle.ipynb \
+  report/references.bib report/sections/methods_en.tex
 git diff --cached --stat
 git commit -m "Prépare le pipeline YOLO et l’essai Kaggle de phase 5A"
 git push -u origin HEAD
@@ -119,7 +119,7 @@ git rev-parse HEAD
 
 Le README, le protocole et l’avancement contiennent aussi les mises à jour de clôture précédentes. Les commandes ajoutent les chemins listés et laissent les autres modifications de phase 4 dans la copie de travail.
 
-Importer `notebooks/05a_yolo_trashcan_kaggle.ipynb` dans Kaggle en privé. Activer GPU et Internet. Attacher l’entrée originale existante. La colonne **Réglage** indique les valeurs à saisir.
+Importer `notebooks/05_detection/05a_yolo_trashcan_kaggle.ipynb` dans Kaggle en privé. Activer GPU et Internet. Attacher l’entrée originale existante. La colonne **Réglage** indique les valeurs à saisir.
 
 | Cellule | Étape | Réglage |
 | --- | --- | --- |

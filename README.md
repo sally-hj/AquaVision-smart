@@ -4,7 +4,7 @@
 
 A visual generative AI project at EMSI (IA & DATA). We ask whether underwater restoration helps a detector locate and classify marine debris when the model meets unseen video sequences.
 
-[Executed presentation notebook](AquaVision_Smart_Final.ipynb) · [IEEE paper sources](report/main.tex) · [Figures and result tables](report) · [Data and access](docs/data_submission/README.md) · [Submission and reproducibility](docs/final_submission_checklist.md)
+[Academic notebook](presentation/AquaVision_Smart_FINAL_ACADEMIC.ipynb) · [Viewing instructions](presentation/README.md) · [Technical notebooks](notebooks/README.md) · [IEEE paper sources](report/main.tex) · [Figures and result tables](report) · [Data and access](docs/data_submission/README.md) · [Submission and reproducibility](docs/final_submission_checklist.md)
 
 ![AquaVision Smart pipeline, from UIEB and TrashCan through image restoration, detection and paired test evaluation](report/figures/pipeline.png)
 
@@ -12,7 +12,7 @@ A visual generative AI project at EMSI (IA & DATA). We ask whether underwater re
 
 - A frozen, sequence-aware data preparation workflow with duplicate review on UIEB and identical labels and frame IDs across five TrashCan domains.
 - Three from-scratch CycleGAN variants and a non-learned Gray World + CLAHE baseline, with controlled architecture and training budgets across the learned variants.
-- Native-resolution generation and verification of 28,848 PNGs across four restoration conditions.
+- Native-resolution generation of 28,848 verified TrashCan restorations and 600 verified UIEB test restorations at 128 × 128.
 - Twelve audited YOLOv8n training runs and a frozen final evaluation to isolate the input-domain change from retraining. The held-out benchmark covers 24 evaluations on 79 groups.
 
 ## How it works
@@ -27,7 +27,7 @@ On UIEB, each training domain uses a disjoint group of scenes. Original and impr
 | TrashCan Instance frames | 5,048 | 1,082 | 1,082 |
 | TrashCan groups | 152 | 81 | 79 |
 
-The dataset versions, 14-class mapping, annotation format and restrictions are documented in the [data card](docs/data_card.md) and [handover guide](docs/data_submission/README.md). Refer to the original [UIEB site](https://li-chongyi.github.io/proj_benchmark.html) and [TrashCan archive](https://conservancy.umn.edu/handle/11299/214865).
+The dataset versions, 14-class mapping, annotation format and restrictions are documented in the [data card](docs/data_card.md) and [handover guide](docs/data_submission/README.md). Refer to the original [UIEB site](https://li-chongyi.github.io/proj_benchmark.html) and [Official TrashCan project page](https://irvlab.cs.umn.edu/resources/trashcan).
 
 ## Methods and experimental protocol
 
@@ -73,26 +73,26 @@ UIEB uses 150 previously consulted test pairs. Validation YOLO runs have matched
 
 | Location | Contents |
 |---|---|
-| AquaVision_Smart_Final.ipynb | Executed overview, numerical results and figures |
-| notebooks/ | Phase notebooks for data, CycleGAN, YOLO and final evaluation |
+| [notebooks/](notebooks/README.md) | Technical workflows grouped by phase, with historical experiments in a dedicated folder |
 | src/aquavision/ and scripts/ | Shared implementation and command line entry points |
 | configs/ and requirements/ | Pinned settings and dependency versions |
 | docs/ | Protocol, progress, data card, audit and handover |
 | report/ | English IEEE sources, numerical records and figures |
 
-For a quick review, open the rendered notebook above. To regenerate the figures, tables and notebook outputs locally with Python 3.12, run:
+The [executed academic notebook](presentation/AquaVision_Smart_FINAL_ACADEMIC.ipynb) has its results and illustrations embedded. The [viewing guide](presentation/README.md) explains how to open the saved outputs locally. The illustrated IEEE PDF and its Overleaf sources are provided separately through the authorized academic handover.
+
+The repository includes the aggregate tables and the source of the numerical figures. To rebuild those figures locally, run these commands from the repository root.
 
     python3 -m venv .venv
     source .venv/bin/activate
-    python -m pip install numpy matplotlib pandas ipykernel nbclient nbformat
+    python -m pip install numpy matplotlib pandas
     python scripts/build_submission_results.py
-    python scripts/build_submission_notebook.py --execute
 
-Open the individual technical notebooks to reproduce data preparation, training or evaluation with the documented inputs and commit IDs. Kaggle CUDA was used for official training. See the [final evaluation workflow](docs/phases/phase_05d.md) for package integrity, SHA approval and session resume. The [paper instructions](report/README.md) cover IEEE compilation and Overleaf. The academic paper and authorized data links are provided by the project owners once reader access is configured.
+Open the individual technical notebooks to reproduce data preparation, training or evaluation with the documented inputs and commit IDs. Their historical checkouts use the original project repository. Kaggle CUDA was used for official training. See the [final evaluation workflow](docs/phases/phase_05d.md) for package integrity, SHA approval and session resume. The [paper instructions](report/README.md) cover IEEE compilation and Overleaf. The academic paper and authorized data links are provided by the project owners once reader access is configured.
 
 ## Data and weights
 
-The public-facing repository contains the code, configurations and aggregate results. Original images, private visual panels, data ZIPs and weights remain in controlled storage. Use the handover guide for authorized access. Image-enhancement scores do not establish downstream utility. Previously viewed UIEB test data, a single generator seed per condition, detector overfitting and the deferred P2 V3 domain limit the claims.
+This academic snapshot includes the executed presentation, reproducible code, configurations and aggregate results. The full datasets, prediction archives and weights remain in controlled storage. Use the handover guide for authorized access. Image-enhancement scores do not establish downstream utility. Previously viewed UIEB test data, a single generator seed per condition, detector overfitting and the deferred P2 V3 domain limit the claims.
 
 ## Authors, acknowledgments and attribution
 

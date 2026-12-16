@@ -10,6 +10,11 @@ __pycache__/
 build/
 dist/
 .env
+.env.*
+.netrc
+kaggle.json
+*.pem
+*.key
 data/raw/
 data/processed/
 data/restored/
@@ -19,4 +24,37 @@ docs/source/
 *.pt
 *.pth
 *.ckpt
+*.safetensors
+*.onnx
 *.zip
+
+# Compilation locale et paquets de données
+/report/**/*.aux
+/report/**/*.bbl
+/report/**/*.blg
+/report/**/*.fdb_latexmk
+/report/**/*.fls
+/report/**/*.log
+/report/**/*.out
+/report/**/*.synctex.gz
+/report/main.pdf
+*.rar
+*.7z
+*.zip.sha256
+*.rar.sha256
+*.tar
+*.tar.gz
+*.tgz
+
+# Remise locale et sorties illustrées privées
+/AquaVision-Submission/
+/AquaVision-Archives/
+/AquaVision_Smart_FINAL_ACADEMIC.*
+/AquaVision_Smart_IEEE_FINAL_ACADEMIC.*
+/AquaVision_Smart_Final-public.*
+GUIDE_MAITRISE_PROJET.*
+/results/private/
+/data/manifests/private/
+
+# Academic presentation authorized separately
+!/presentation/AquaVision_Smart_FINAL_ACADEMIC.ipynb

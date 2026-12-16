@@ -15,7 +15,7 @@ Pendant l'entraînement, les deux images tirées sont non appariées et les poid
 | `src/aquavision/losses/cyclegan.py` | Calcule les pertes et active les termes de V1/V2/V3. |
 | `src/aquavision/training/cyclegan.py` | Optimise les quatre réseaux, contrôle pertes et gradients, valide et enregistre les checkpoints. |
 | `configs/phase_02.json`, `requirements/phase_02.txt` | Paramètres communs et empreinte du gel approuvé. Pillow fixé à 12.0.0, comme en phase 1. PyTorch CUDA fourni par Colab. |
-| `scripts/train_cyclegan.py`, `notebooks/02_cyclegan.ipynb` | Commandes de contrôle, essai, reprise et entraînement CUDA. Le notebook affiche le commit et appelle le script du dépôt. |
+| `scripts/train_cyclegan.py`, `notebooks/historical/02_cyclegan.ipynb` | Commandes de contrôle, essai, reprise et entraînement CUDA. Le notebook affiche le commit et appelle le script du dépôt. |
 | `tests/test_phase_02.py` | Contrôles sur CPU avec exemples artificiels. |
 
 ## Entrées et architecture
@@ -51,7 +51,7 @@ Sur le Mac, vérifier puis publier ces fichiers sur ta branche.
 ```sh
 PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
 git diff --check
-git add README.md configs/phase_02.json requirements/phase_02.txt docs/progress.md docs/phases/phase_02.md report/references.bib notebooks/02_cyclegan.ipynb scripts/train_cyclegan.py src/aquavision/{data,models,losses,training}/cyclegan.py tests/test_phase_02.py
+git add README.md configs/phase_02.json requirements/phase_02.txt docs/progress.md docs/phases/phase_02.md report/references.bib notebooks/historical/02_cyclegan.ipynb scripts/train_cyclegan.py src/aquavision/{data,models,losses,training}/cyclegan.py tests/test_phase_02.py
 git commit -m "Implémenter CycleGAN et préparer les essais de reprise"
 git push -u origin HEAD
 git rev-parse HEAD
@@ -120,7 +120,7 @@ Le profil `configs/phase_02_100_epochs.json` fixe 100 époques, 32 000 pas, lot 
 ```sh
 git diff --check
 git add configs/phase_02_100_epochs.json requirements/phase_02_100_epochs.txt \
-  notebooks/02_cyclegan.ipynb scripts/train_cyclegan.py scripts/verify_cyclegan_run.py \
+  notebooks/historical/02_cyclegan.ipynb scripts/train_cyclegan.py scripts/verify_cyclegan_run.py \
   src/aquavision/training/cyclegan.py tests/test_phase_02.py \
   docs/protocol.md docs/progress.md docs/phases/phase_02.md
 git commit -m "Préparer CycleGAN 100 époques et ses checkpoints"
@@ -145,7 +145,7 @@ La cellule 5 mesure trois lots du premier ordre d’entraînement sur les poids 
 ### Exécution Colab
 
 - `configs/pilot_v2_edges.json` fixe les deux poids, le budget, le tirage visuel et les seuils. `scripts/pilot_v2_edges.py` sauvegarde le plan, mesure les gradients, appelle le script d’entraînement et compare les deux `latest.pt` au même pas 1 600. Le script d’entraînement vérifie l’empreinte initiale fournie avant de lancer un run du pilote.
-- Publier le commit du pilote avec `git push -u origin HEAD`. Dans `notebooks/02_diagnostic_v2_contours.ipynb`, coller son SHA dans `COMMIT`, choisir un GPU Colab gratuit et exécuter 1 à 5. `FROZEN` pointe vers le gel UIEB et `PILOT` vers `Drive/AquaVision-smart/runs/diagnostic_v2_edges/pilot-01`.
+- Publier le commit du pilote avec `git push -u origin HEAD`. Dans `notebooks/historical/02_diagnostic_v2_contours.ipynb`, coller son SHA dans `COMMIT`, choisir un GPU Colab gratuit et exécuter 1 à 5. `FROZEN` pointe vers le gel UIEB et `PILOT` vers `Drive/AquaVision-smart/runs/diagnostic_v2_edges/pilot-01`.
 - Activer `LANCER_A = True` en cellule 6 et `LANCER_B = True` en cellule 7 pour lancer explicitement chaque réglage. Cela crée `full-V2-edges1-seed42` et `full-V2-edges2-seed42` sous `PILOT`. En cas de coupure, garder le SHA, le dossier et le réglage, relancer 1 à 5, puis activer `REPRENDRE_A` ou `REPRENDRE_B` selon le cas. Si un verrou subsiste, vérifier que l’ancien runtime est arrêté avant de retirer le seul verrou vide. Aucun verrou n’est retiré automatiquement.
 - La cellule 8 compare sur les 100 paires de validation les PNG RGB 128 × 128 de la brute, A et B à la référence commune. Elle exporte PSNR, SSIM, différences B−A et scores par image. Douze identifiants, tirés à la graine 42 avant entraînement, composent les planches. X/Y sont répartis en six positions de chaque sorte et mélangés à la graine 43.
 - Remplir `grille_aveugle.csv` avant d’ouvrir les scores ou la clé. Pour détails et couleurs, noter X, Y ou égal selon la fidélité à la référence. Pour halos et bruit, noter X, Y, deux ou aucun selon la présence visible. Ajouter une note libre et la préférence globale. Après décodage, le critère visuel proposé demande que B préserve mieux les détails sur plus d’exemples que A, sans hausse du nombre de cas avec halos, bruit ou couleurs anormales. Envisager une étude longue si ce critère et les seuils numériques sont satisfaits : ΔSSIM moyen ≥ 0,02 et ΔPSNR moyen ≥ −0,25 dB. Ces seuils exploratoires ne démontrent pas une supériorité statistique.
@@ -155,7 +155,7 @@ Un pilote de cinq époques avec une graine donne un signal de développement loc
 
 ### Exécuter le même pilote sur Kaggle GPU
 
-Utiliser le notebook privé `notebooks/02_diagnostic_v2_contours_kaggle.ipynb`. Le notebook Colab reste disponible. L’export contient les deux fichiers du gel inchangés et 840 images : 320 brutes A, 320 références B et 200 fichiers des 100 paires de validation. Le manifeste complet conserve ses lignes de test, tandis que l’archive ne contient aucune image de ce test, aucun fichier TrashCan et aucun checkpoint. Le chargeur contrôle les octets des images utilisées contre le manifeste original.
+Utiliser le notebook privé `notebooks/02_cyclegan/02_diagnostic_v2_contours_kaggle.ipynb`. Le notebook Colab reste disponible. L’export contient les deux fichiers du gel inchangés et 840 images : 320 brutes A, 320 références B et 200 fichiers des 100 paires de validation. Le manifeste complet conserve ses lignes de test, tandis que l’archive ne contient aucune image de ce test, aucun fichier TrashCan et aucun checkpoint. Le chargeur contrôle les octets des images utilisées contre le manifeste original.
 
 #### Export dans Colab CPU
 
@@ -223,7 +223,7 @@ La comparaison finale de validation traite les mêmes 100 paires à 128 px avec 
 
 ### Kaggle et fichiers à transmettre
 
-1. Publier le code. Importer `notebooks/02_cyclegan_reference_v1_kaggle.ipynb` comme notebook privé et attacher le dataset UIEB privé déjà utilisé pour le pilote. En cellule 1, renseigner le commit AquaVision publié et le chemin de `FROZEN` sous `/kaggle/input`. Laisser `ANCIEN_BEST` et `SAUVEGARDE` vides pour démarrer.
+1. Publier le code. Importer `notebooks/02_cyclegan/02_cyclegan_reference_v1_kaggle.ipynb` comme notebook privé et attacher le dataset UIEB privé déjà utilisé pour le pilote. En cellule 1, renseigner le commit AquaVision publié et le chemin de `FROZEN` sous `/kaggle/input`. Laisser `ANCIEN_BEST` et `SAUVEGARDE` vides pour démarrer.
 2. Activer GPU et Internet. Relancer 1 à 3. Le notebook récupère les deux commits, garde le PyTorch CUDA Kaggle et contrôle l’environnement et les empreintes. La cellule 4 ne copie un ancien run que si `SAUVEGARDE` est fourni et compatible. La cellule 5, avec `LANCER_ESSAI=True`, vérifie deux pas dans un dossier indépendant. Consulter son `summary.json` et ses pertes. Cet essai ne fournit pas un résultat de restauration.
 3. Cellule 6 : mettre `LANCER_LONG=True`, `REPRENDRE=False` pour un nouveau dossier. Après coupure, conserver nom, SHA et données. Si une sauvegarde durable est attachée, renseigner `SAUVEGARDE`, exécuter 1 à 4 et utiliser `REPRENDRE=True` en 6. Si un verrou reste présent, vérifier l’arrêt du processus avant de traiter le verrou. Aucun retrait automatique. Si le run est déjà complet, passer à 7.
 4. Cellule 7 : vérifier les quatre checkpoints et comparer sur validation. Cellule 8 : produire deux ZIP uniques portant le pas, un léger et un complet avec les poids. Télécharger les ZIP depuis les sorties Kaggle et conserver le complet en privé dans Drive. La procédure de sauvegarde de version Kaggle décrite plus haut s’applique. Le stockage de session seul peut disparaître.
@@ -271,7 +271,7 @@ La comparaison utilise les deux meilleurs générateurs A→B en mode évaluatio
 
 #### Exécuter sur Kaggle
 
-1. Publier les modifications dans GitHub via le panneau Contrôle de code source de VS Code et copier le SHA complet du nouveau commit. Importer le [notebook de V2](../../notebooks/02_cyclegan_reference_v2_kaggle.ipynb) dans un notebook Kaggle privé, activer GPU et Internet, et attacher le même export UIEB privé. Privilégier la Tesla T4 si elle est disponible pour rapprocher l’environnement de celui de V1.
+1. Publier les modifications dans GitHub via le panneau Contrôle de code source de VS Code et copier le SHA complet du nouveau commit. Importer le [notebook de V2](../../notebooks/02_cyclegan/02_cyclegan_reference_v2_kaggle.ipynb) dans un notebook Kaggle privé, activer GPU et Internet, et attacher le même export UIEB privé. Privilégier la Tesla T4 si elle est disponible pour rapprocher l’environnement de celui de V1.
 2. Cellule 1, renseigner `COMMIT` et `FROZEN` avec le chemin réel sous `/kaggle/input`. Garder `RUN = WORK / "runs/reference_v2/uieb-100-v2-01"` pour ce nouveau run et `SAUVEGARDE = None` au départ. Exécuter les cellules 1 à 4.
 3. Cellule 5, régler `LANCER_ESSAI = True` une fois. Vérifier les deux pas et les deux normes de contours. Cellule 6, régler `LANCER_LONG = True` et `REPRENDRE = False`. Si la session s’interrompt, conserver le même commit et le même nom de run. Après rattachement éventuel du dossier provenant du ZIP complet V2 via `SAUVEGARDE`, refaire 1 à 4 et relancer 6 avec `REPRENDRE = True`. Examiner tout verrou présent avant de reprendre.
 4. Après 32 000 pas, renseigner `V1_BEST` en cellule 1 avec le `best_psnr.pt` de la V1 officielle, extrait de son ZIP complet et accessible en privé. Exécuter 7 pour contrôler les quatre checkpoints et produire la comparaison. Exécuter 8 pour créer les deux ZIP. Télécharger le complet pour archivage privé dans Drive. Transmettre le léger et, si elle est remplie, la grille de revue. Le ZIP complet sert aussi à sauvegarder un run interrompu dont le dossier est encore accessible.
@@ -306,7 +306,7 @@ Le profil officiel reste commun, avec la graine 42, la largeur 64, la géométri
 
 Les 18 tests locaux passent sur CPU contre le commit officiel épinglé. Le cas V3 contrôle l’égalité des poids initiaux et des termes communs avec V2, les deux gradients de couleur et le rechargement de l’état sur données artificielles. Le chargeur de comparaison a aussi rechargé strictement le générateur A→B du vrai `best_psnr.pt` de V1 sur CPU. Les poids V2 restent nécessaires pour reproduire ce dernier contrôle sur V2.
 
-Utiliser le [notebook Kaggle de V3](../../notebooks/02_cyclegan_reference_v3_kaggle.ipynb) après publication du commit. En cellule 1, renseigner le nouveau `COMMIT` et le même `FROZEN` privé. Garder `RUN = WORK / "runs/reference_v3/uieb-100-v3-01"` et `SAUVEGARDE = None` pour un run neuf. Les cellules 1 à 4 préparent l’environnement. L’essai de la cellule 5 utilise `LANCER_ESSAI = True` et journalise les deux audits. La cellule 6 lance un nouveau run avec `LANCER_LONG = True` et `REPRENDRE = False`, ou reprend le même run avec `REPRENDRE = True` et le même commit. La cellule 7 demande `V1_BEST` et `V2_BEST` pour comparer. La cellule 8 crée les ZIP léger et complet. Cette préparation n’a lancé aucun calcul GPU ni réouvert le test UIEB.
+Utiliser le [notebook Kaggle de V3](../../notebooks/02_cyclegan/02_cyclegan_reference_v3_kaggle.ipynb) après publication du commit. En cellule 1, renseigner le nouveau `COMMIT` et le même `FROZEN` privé. Garder `RUN = WORK / "runs/reference_v3/uieb-100-v3-01"` et `SAUVEGARDE = None` pour un run neuf. Les cellules 1 à 4 préparent l’environnement. L’essai de la cellule 5 utilise `LANCER_ESSAI = True` et journalise les deux audits. La cellule 6 lance un nouveau run avec `LANCER_LONG = True` et `REPRENDRE = False`, ou reprend le même run avec `REPRENDRE = True` et le même commit. La cellule 7 demande `V1_BEST` et `V2_BEST` pour comparer. La cellule 8 crée les ZIP léger et complet. Cette préparation n’a lancé aucun calcul GPU ni réouvert le test UIEB.
 
 ### Bilan V3 et clôture de la série officielle
 

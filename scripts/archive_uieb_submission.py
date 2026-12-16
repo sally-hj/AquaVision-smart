@@ -18,6 +18,7 @@ CONDITIONS = {"raw": "Original", "reference": "Reference", "classic": "Classic",
 MANIFEST_SHA256 = "67163a498e9ef15980a675e8333db304f5b87d69006eb93f71dd6cfe539dc9df"
 COMPLETE_SHA256 = "8b00fbb70b76478327c4c55744402c661bf21ec366f5f03a3f289439a94c7f2e"
 ARCHIVE_NAME = "AquaVision_UIEB_Test_Reference100_PRIVATE.zip"
+DELIVERY_PREFIX = "04_Generated_Datasets/UIEB_Restored/"
 NOTICE = """# UIEB Reference 100 test
 
 These PNGs are copied byte for byte from the archived official test. The
@@ -94,14 +95,73 @@ def verified_png(raw, row):
     if digest(raw) != row["output_sha256"]:
         raise ValueError(f"SHA-256 mismatch: {row['output']}")
     with Image.open(BytesIO(raw)) as png:
-        if png.format != "PNG" or png.size != (row["width"],row["height"]):
-            raise ValueError(f"Invalid PNG format or dimensions: {row['output']}")
+        if png.format != "PNG" or png.mode != "RGB" or png.size != (row["width"], row["height"]):
+            raise ValueError(f"Invalid PNG format, color mode or dimensions: {row['output']}")
         png.load()
     return raw
 
 
 def delivery_path(row):
     return f"{CONDITIONS[row['method']]}/{row['id']}.png"
+
+
+def report_path(name):
+    folder = "Comparisons" if name.startswith("figures/") else "Metrics"
+    return f"{folder}/{name}"
+
+
+def import_delivery(source, destination=None):
+    """Audit a Colab delivery ZIP, then merge verified files on request."""
+    with ZipFile(source) as archive:
+        names = archive.namelist()
+        if len(names) != len(set(names)) or archive.testzip() is not None:
+            raise ValueError("Duplicate members or failed CRC in the delivery ZIP.")
+
+        def report(name):
+            return archive.read(DELIVERY_PREFIX + report_path(name))
+
+        rows, artifacts = metadata(report)
+        files = {report_path(name): raw for name, raw in artifacts.items()}
+        listing = StringIO()
+        index = csv.writer(listing)
+        index.writerow(("official_path", "delivery_path", "sha256"))
+        for row in rows:
+            relative = delivery_path(row)
+            files[relative] = verified_png(archive.read(DELIVERY_PREFIX + relative), row)
+            index.writerow((row["output"], relative, row["output_sha256"]))
+        mapping = "Metrics/delivery_paths.csv"
+        files[mapping] = archive.read(DELIVERY_PREFIX + mapping)
+        actual_index = list(csv.reader(StringIO(files[mapping].decode("utf-8"))))
+        if actual_index != list(csv.reader(StringIO(listing.getvalue()))):
+            raise ValueError("The delivery index does not match the official PNG manifest.")
+        if set(names) != {DELIVERY_PREFIX + name for name in (*files, "README.md")}:
+            raise ValueError("The ZIP contains files outside the announced delivery.")
+
+    if destination is not None:
+        root = destination.resolve()
+        paths = {name: root / name for name in files}
+        existing = {
+            p.relative_to(root).as_posix()
+            for folder in CONDITIONS.values()
+            for p in (root / folder).rglob("*.png")
+        }
+        if existing - set(paths):
+            raise ValueError("The destination contains PNGs outside the official manifest.")
+        for name, path in paths.items():
+            if not path.resolve().is_relative_to(root) or path.is_symlink():
+                raise ValueError(f"Unsafe destination: {path}")
+            if path.exists() and path.read_bytes() != files[name]:
+                raise ValueError(f"Existing file differs from the archive: {path}")
+        for name, path in paths.items():
+            if not path.exists():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                with TemporaryDirectory(dir=path.parent) as stage:
+                    temporary = Path(stage) / path.name
+                    temporary.write_bytes(files[name])
+                    path.hardlink_to(temporary)
+        if any(path.read_bytes() != files[name] for name, path in paths.items()):
+            raise ValueError("The merged delivery differs from the verified archive.")
+    return dict(Counter(CONDITIONS[row["method"]] for row in rows))
 
 
 def export_test(source, destination):
@@ -116,7 +176,7 @@ def export_test(source, destination):
         mapping = StringIO()
         writer = csv.writer(mapping)
         writer.writerow(("official_path","delivery_path","sha256"))
-        prefix = "04_Generated_Datasets/UIEB_Restored/"
+        prefix = DELIVERY_PREFIX
         with ZipFile(temporary, "w", compression=ZIP_DEFLATED) as zip_out:
             for row in rows:
                 target = delivery_path(row)
@@ -124,8 +184,7 @@ def export_test(source, destination):
                 writer.writerow((row["output"],target,row["output_sha256"]))
                 counts[CONDITIONS[row["method"]]] += 1
             for name, raw in artifacts.items():
-                folder = "Comparisons" if name.startswith("figures/") else "Metrics"
-                zip_out.writestr(f"{prefix}{folder}/{name}", raw)
+                zip_out.writestr(prefix + report_path(name), raw)
             zip_out.writestr(prefix+"Metrics/delivery_paths.csv", mapping.getvalue())
             zip_out.writestr(prefix+"README.md", NOTICE)
         with ZipFile(temporary) as zip_out:
@@ -140,9 +199,16 @@ def export_test(source, destination):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path, help="Official test directory or complete-private ZIP")
-    parser.add_argument("destination", type=Path, help="New ZIP on a local filesystem")
+    parser.add_argument("destination", type=Path, nargs="?", help="New ZIP or existing delivery directory")
+    parser.add_argument("--import-delivery", action="store_true",
+                        help="Audit the renamed Colab ZIP and optionally merge it into UIEB_Restored")
     args = parser.parse_args()
-    print(export_test(args.source,args.destination))
+    if args.import_delivery:
+        print(import_delivery(args.source, args.destination))
+    elif args.destination is not None:
+        print(export_test(args.source, args.destination))
+    else:
+        parser.error("The export command requires a destination ZIP.")
 
 
 if __name__ == "__main__":

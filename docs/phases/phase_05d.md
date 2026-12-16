@@ -19,7 +19,7 @@ Le paquet privé et le plan ont passé le précontrôle CPU des labels, dimensio
 
 ## Procédure Kaggle
 
-1. Publier les scripts scripts/prepare_trashcan_final.py et scripts/evaluate_trashcan_final.py et le [notebook dédié](../../notebooks/06_final_trashcan_kaggle.ipynb). Relever le SHA Git complet avec git rev-parse HEAD.
+1. Publier les scripts scripts/prepare_trashcan_final.py et scripts/evaluate_trashcan_final.py et le [notebook dédié](../../notebooks/06_audit/06_final_trashcan_kaggle.ipynb). Relever le SHA Git complet avec git rev-parse HEAD.
 2. Créer un dataset **privé** avec data/processed/phase_05d-private/aquavision-trashcan-final-input.zip depuis le Mac. Attacher ce dataset au notebook privé, activer le GPU et Internet. Le bloc 1 demande le SHA Git dans COMMIT et le chemin Kaggle réel dans INPUT.
 3. Exécuter 1 à 3. Le bloc 3 doit afficher 24 évaluations, 1 082 images appariées, 12 checkpoints et le SHA de plan ci-dessus.
 4. Si tu approuves ce SHA, le renseigner dans SHA_PLAN_APPROUVE, mettre EXECUTER_TEST à True et laisser RESUME_ZIP vide pour le premier lancement. Le bloc 4 enchaîne les évaluations. Télécharger régulièrement trashcan-resume.zip, sans supposer que le stockage Kaggle persiste. Le fichier progress.json dans Output affiche l’avancement, l’évaluation dernière et l’ETA pendant l’inférence.

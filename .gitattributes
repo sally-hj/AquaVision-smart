@@ -1,0 +1,2 @@
+# Preserve the audited CSV bytes, including its original CRLF line endings.
+/report/tables/yolo_validation.csv -text whitespace=cr-at-eol

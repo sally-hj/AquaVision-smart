@@ -9,7 +9,7 @@
 | Rappel micro à confiance 0,25 et IoU 0,50 | 17,00 % | 12,04 % |
 | Vrais positifs / faux positifs / faux négatifs | 161 / 411 / 786 | 114 / 427 / 833 |
 
-L’écart principal est de −2,70 points, IC 95 % [−5,52 ; +0,15] par bootstrap de 81 groupes. Les trois critères échouent. Le recalcul CPU sur les mêmes 1 082 images et l’échantillon antérieur de 602 vues du train confirme la conclusion. Sur l’échantillon train, la mAP50–95 baisse de 90,33 % à 85,13 % avec Mosaic. Le recul des scores train et validation ne démontre aucune amélioration de la généralisation. Les planches montrent notamment des objets mieux localisés avec la mauvaise classe et des petits objets manqués par les deux modèles. Les recadrages et les changements de contexte sont des explications possibles, avec une recette et une graine étudiées. L’IC traversant zéro limite la portée du résultat. [Analyse IEEE](../../report/sections/methodes_yolo.tex)
+L’écart principal est de −2,70 points, IC 95 % [−5,52 ; +0,15] par bootstrap de 81 groupes. Les trois critères échouent. Le recalcul CPU sur les mêmes 1 082 images et l’échantillon antérieur de 602 vues du train confirme la conclusion. Sur l’échantillon train, la mAP50–95 baisse de 90,33 % à 85,13 % avec Mosaic. Le recul des scores train et validation ne démontre aucune amélioration de la généralisation. Les planches montrent notamment des objets mieux localisés avec la mauvaise classe et des petits objets manqués par les deux modèles. Les recadrages et les changements de contexte sont des explications possibles, avec une recette et une graine étudiées. L’IC traversant zéro limite la portée du résultat. [Analyse IEEE](../../report/sections/methods_en.tex)
 
 Les instructions ci-dessous documentent l’exécution historique du pilote.
 
@@ -47,7 +47,7 @@ Les sorties comportent `decision.json`, les métriques globales, `par-classe.csv
 
 ```sh
 cd "$HOME/MyProjects/AquaVision-smart"
-git add configs/phase_05b_mosaic.json notebooks/05b_yolo_mosaic_pilote_kaggle.ipynb \
+git add configs/phase_05b_mosaic.json notebooks/historical/05b_yolo_mosaic_pilote_kaggle.ipynb \
   scripts/train_yolo.py scripts/audit_yolo_mosaic.py \
   src/aquavision/detection/checkpoints.py src/aquavision/detection/training.py \
   src/aquavision/detection/mosaic.py src/aquavision/detection/comparison.py \
@@ -59,7 +59,7 @@ git push -u origin HEAD
 git rev-parse HEAD
 ```
 
-Importer `notebooks/05b_yolo_mosaic_pilote_kaggle.ipynb` dans un notebook privé avec GPU et Internet. Rattacher `aquavision-trashcan-complet` et le ZIP exact `official-original-s42-01-epoque-050.zip` depuis un input privé. Le script vérifie son SHA `4a3fbb3caa37eea43d60b61c783271ae427b1f17aa3242cbc9a4c40623b4a4de`. Si Kaggle affiche seulement le contenu décompressé, rattacher une entrée qui contient le ZIP comme fichier. Pour l’importer sans altérer le ZIP, on peut l’inclure dans une archive externe avec `zip -0 reference-input.zip official-original-s42-01-epoque-050.zip` depuis son dossier local et faire exposer le ZIP interne dans l’entrée privée.
+Importer `notebooks/historical/05b_yolo_mosaic_pilote_kaggle.ipynb` dans un notebook privé avec GPU et Internet. Rattacher `aquavision-trashcan-complet` et le ZIP exact `official-original-s42-01-epoque-050.zip` depuis un input privé. Le script vérifie son SHA `4a3fbb3caa37eea43d60b61c783271ae427b1f17aa3242cbc9a4c40623b4a4de`. Si Kaggle affiche seulement le contenu décompressé, rattacher une entrée qui contient le ZIP comme fichier. Pour l’importer sans altérer le ZIP, on peut l’inclure dans une archive externe avec `zip -0 reference-input.zip official-original-s42-01-epoque-050.zip` depuis son dossier local et faire exposer le ZIP interne dans l’entrée privée.
 
 | Cellule | Action et paramètres |
 | --- | --- |

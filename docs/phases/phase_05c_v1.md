@@ -8,7 +8,7 @@ Les trois entraînements ont terminé 50 époques au commit `4f026014c7e81733c26
 | 43 | `e325c431148f31bf67fa01d5090b320c1b7d25abeb109731577c51c332a576fc` | 31 | `5c052fe4d6aa6d0ea0da8e38fc37ac7d80f812401d283d021bed7dda038b9895` |
 | 44 | `7cf448fc0293c1adb5fc3ee1c772cde6381553390860c2fe9266dfa4ba2b2f67` | 13 | `5079e754d6515bb0d3866a66d3f25e0071c73535a6798f3c7cede656925c73ef` |
 
-Les maxima sont recalculés sur la mAP50–95 native de validation V1. Chaque provenance atteste une initialisation COCO indépendante, le même calendrier et la même recette que P1, avec Mosaic désactivé et sans gel supplémentaire. Les audits confirment 5 048 images de train, 1 082 de validation, les mêmes labels et groupes figés, et le manifeste de développement V1 approuvé. Les trois runs respectent les exigences d’entraînement P2 de la Fiche 09. Le test TrashCan reste réservé à l’évaluation après le gel du plan. [Consignes et Fiche 09](../source/Fiches_Projets_IA_pages_01-02_12-13.txt)
+Les maxima sont recalculés sur la mAP50–95 native de validation V1. Chaque provenance atteste une initialisation COCO indépendante, le même calendrier et la même recette que P1, avec Mosaic désactivé et sans gel supplémentaire. Les audits confirment 5 048 images de train, 1 082 de validation, les mêmes labels et groupes figés, et le manifeste de développement V1 approuvé. Les trois runs respectent les exigences d’entraînement P2 de la Fiche 09. Le test TrashCan reste réservé à l’évaluation après le gel du plan. [Consignes et Fiche 09](../protocol.md#exigences-confirmées)
 
 ## Validation native comparée
 

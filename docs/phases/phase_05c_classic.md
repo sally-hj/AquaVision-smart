@@ -10,7 +10,7 @@ Les trois SHA-256 externes, les index des ZIP et les empreintes internes concord
 | 43 | `6aa9d95048680fd8315a7260f0337f6c15403a2c67a5307f87986fe7cd651f45` | `8121df631c232d6241597e3c8df0756fd609e5a34c3881a02e5e6dd0455e0e4b` |
 | 44 | `9a06cce528fcc138a8075298c5e3e77187abb54b66986b3ac99d4a232cfc3789` | `ad3d045d5556c8f07e2f5a4765e946458b457e09c9fa0289a29df19facc3f0ad` |
 
-Les journaux attestent trois initialisations indépendantes depuis le même poids COCO que P1, la recette officielle avec Mosaic à zéro, 5 048 entrées de train, 1 082 de validation, les mêmes labels et les mêmes groupes figés. Le manifeste de développement Classic correspond au plan 4D. Les exigences de la Fiche 09 sont respectées pour l’entraînement P2 Classic. Les résultats ci-dessous relèvent de la validation. Le test applicatif apparié reste réservé au plan final. [Consignes et Fiche 09](../source/Fiches_Projets_IA_pages_01-02_12-13.txt)
+Les journaux attestent trois initialisations indépendantes depuis le même poids COCO que P1, la recette officielle avec Mosaic à zéro, 5 048 entrées de train, 1 082 de validation, les mêmes labels et les mêmes groupes figés. Le manifeste de développement Classic correspond au plan 4D. Les exigences de la Fiche 09 sont respectées pour l’entraînement P2 Classic. Les résultats ci-dessous relèvent de la validation. Le test applicatif apparié reste réservé au plan final. [Consignes et Fiche 09](../protocol.md#exigences-confirmées)
 
 ## Validation native comparée à P1 Original
 

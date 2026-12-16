@@ -35,3 +35,9 @@ Les quatre ZIP de développement contiennent chacun 5 048 PNG de train et 1 082 
 ## Handover of the generated edition
 
 The verified data contain 28,848 overlays-free native-resolution PNGs in 12 grouped archives (7.177 GB). Each condition has 5,048 training, 1,082 validation and 1,082 test images. Exact label bytes, identifiers, source geometry and splits are retained. There are 14 kept classes and 312 identified video groups. The deployment study includes V3 in P1; no V3 detector retraining is part of the final P2 scope. The [English handover instructions](data_submission/README.md) cover metadata, checksums, extraction and restricted access.
+
+## Export officiel UIEB et inventaire de remise
+
+Le dossier privé UIEB_Restored conserve 150 identifiants communs aux six conditions, soit 900 PNG RGB à 128 × 128. Les 150 originaux et 150 références sont les copies dans la géométrie d’évaluation. Les 600 restaurations comprennent 150 Classic et 150 pour chacun des trois générateurs A→B. Le manifeste officiel et le CSV des chemins de remise joignent chaque fichier à son empreinte SHA-256. Les 300 planches de validation de la série CycleGAN sont archivées à part.
+
+L’inventaire final réunit 29 448 restaurations, dont 22 086 CycleGAN et 7 362 Classic sur les deux datasets. La vérification locale a relu les PNG UIEB et les empreintes des 124 lots TrashCan. Elle s’appuie sur la validation des dimensions et des annotations du [rapport de phase 4](phases/phase_04.md). Le dossier des sources sur le Mac contient le sous-ensemble natif UIEB de 420 paires et les 7 212 images TrashCan préparées avec leurs labels YOLO. Les deux RAR complets UIEB, le ZIP TrashCan brut et les JSON COCO originaux restent à récupérer du stockage source. Voir [la note de remise](phases/phase_06.md).
